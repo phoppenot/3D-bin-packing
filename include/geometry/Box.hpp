@@ -1,4 +1,4 @@
-#include "geometry/Container.hpp"
+#pragma once
 
 struct Box {
     int id;
@@ -23,6 +23,11 @@ struct Position {
 };
 
 struct Placement {
-    Position position;
     OrientedBox oriented_box;
+    Position position;
 };
+
+bool intersects(
+    const Placement& a,
+    const Placement& b
+);

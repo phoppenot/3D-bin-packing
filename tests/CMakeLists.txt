@@ -1,10 +1,21 @@
+include(FetchContent)
+
+FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.17.0.zip
+)
+
+FetchContent_MakeAvailable(googletest)
+
 add_executable(geometry_tests
-    geometry_tests.cpp
+    GeometryTests.cpp
 )
 
-target_link_libraries(geometry_tests PRIVATE packing)
-
-add_test(
-    NAME GeometryTests
-    COMMAND geometry_tests
+target_link_libraries(geometry_tests
+    PRIVATE
+    packing
+    GTest::gtest_main
 )
+
+include(GoogleTest)
+gtest_discover_tests(geometry_tests)
