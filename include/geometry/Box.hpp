@@ -5,16 +5,16 @@
 struct Box {
     int id;
     double width;
-    double height;
     double depth;
+    double height;
     double weight;
 };
 
 struct OrientedBox {
     int id;
     double width;
-    double height;
     double depth;
+    double height;
     double weight;
 };
 

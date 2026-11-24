@@ -28,14 +28,20 @@ Instance readFile(const std::string& filename)
                             data["container"]["depth"],
                             data["container"]["height"]};
 
+    if (c.width <= 0 || c.depth <= 0 || c.height <= 0)
+        throw std::runtime_error("Invalid container dimensions: all dimensions must be strictly positive.");
+
     // Read boxes
     std::vector<Box> boxes;
     for (const auto& boxJson : data["boxes"]) {
-        boxes.push_back(Box{boxJson["id"],
-                            boxJson["height"],
+        const Box box = Box{boxJson["id"],
                             boxJson["width"],
                             boxJson["depth"],
-                            boxJson["weight"]});
+                            boxJson["height"],
+                            boxJson["weight"]};
+        if (box.width <= 0 || box.depth <= 0 || box.height <= 0)
+            throw std::runtime_error("Invalid box dimensions: all dimensions must be strictly positive.");
+        boxes.push_back(box);
     }
 
     return Instance{c, boxes};

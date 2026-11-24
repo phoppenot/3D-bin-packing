@@ -1,59 +1,163 @@
 {
     "container": {
-        "depth": 10.0,
-        "height": 10.0,
-        "width": 10.0
+        "depth": 25.0,
+        "height": 30.0,
+        "width": 40.0
     },
     "placements": [
         {
             "box": {
-                "depth": 10.0,
-                "height": 5.0,
-                "id": 3,
-                "width": 5.0
-            },
-            "position": {
-                "x": 0.0,
-                "y": 0.0,
-                "z": 0.0
-            }
-        },
-        {
-            "box": {
-                "depth": 5.0,
-                "height": 5.0,
+                "depth": 20.0,
+                "height": 15.0,
                 "id": 1,
-                "width": 5.0
+                "width": 10.0
             },
             "position": {
-                "x": 5.0,
+                "x": 0.0,
                 "y": 0.0,
                 "z": 0.0
             }
         },
         {
             "box": {
-                "depth": 5.0,
-                "height": 5.0,
+                "depth": 20.0,
+                "height": 15.0,
                 "id": 2,
+                "width": 10.0
+            },
+            "position": {
+                "x": 10.0,
+                "y": 0.0,
+                "z": 0.0
+            }
+        },
+        {
+            "box": {
+                "depth": 15.0,
+                "height": 10.0,
+                "id": 3,
+                "width": 10.0
+            },
+            "position": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 15.0
+            }
+        },
+        {
+            "box": {
+                "depth": 15.0,
+                "height": 10.0,
+                "id": 4,
+                "width": 10.0
+            },
+            "position": {
+                "x": 20.0,
+                "y": 0.0,
+                "z": 0.0
+            }
+        },
+        {
+            "box": {
+                "depth": 12.0,
+                "height": 10.0,
+                "id": 5,
+                "width": 8.0
+            },
+            "position": {
+                "x": 10.0,
+                "y": 0.0,
+                "z": 15.0
+            }
+        },
+        {
+            "box": {
+                "depth": 12.0,
+                "height": 10.0,
+                "id": 6,
+                "width": 8.0
+            },
+            "position": {
+                "x": 30.0,
+                "y": 0.0,
+                "z": 0.0
+            }
+        },
+        {
+            "box": {
+                "depth": 10.0,
+                "height": 8.0,
+                "id": 7,
+                "width": 7.0
+            },
+            "position": {
+                "x": 0.0,
+                "y": 15.0,
+                "z": 15.0
+            }
+        },
+        {
+            "box": {
+                "depth": 10.0,
+                "height": 8.0,
+                "id": 8,
+                "width": 7.0
+            },
+            "position": {
+                "x": 20.0,
+                "y": 15.0,
+                "z": 0.0
+            }
+        },
+        {
+            "box": {
+                "depth": 8.0,
+                "height": 8.0,
+                "id": 9,
+                "width": 6.0
+            },
+            "position": {
+                "x": 20.0,
+                "y": 0.0,
+                "z": 10.0
+            }
+        },
+        {
+            "box": {
+                "depth": 8.0,
+                "height": 8.0,
+                "id": 10,
+                "width": 6.0
+            },
+            "position": {
+                "x": 10.0,
+                "y": 12.0,
+                "z": 15.0
+            }
+        },
+        {
+            "box": {
+                "depth": 6.0,
+                "height": 5.0,
+                "id": 11,
                 "width": 5.0
             },
             "position": {
                 "x": 0.0,
                 "y": 0.0,
-                "z": 5.0
+                "z": 25.0
             }
         },
         {
             "box": {
-                "depth": 3.0,
-                "height": 3.0,
-                "id": 4,
-                "width": 3.0
+                "depth": 5.0,
+                "height": 5.0,
+                "id": 12,
+                "width": 4.0
             },
             "position": {
-                "x": 5.0,
-                "y": 5.0,
+                "x": 10.0,
+                "y": 20.0,
                 "z": 0.0
             }
         }

@@ -7,15 +7,20 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
-add_executable(geometry_tests
+add_executable(tests
     GeometryTests.cpp
+    InstanceReaderTests.cpp
 )
 
-target_link_libraries(geometry_tests
+target_link_libraries(tests
     PRIVATE
     packing
     GTest::gtest_main
 )
 
+target_compile_definitions(tests PRIVATE
+    TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+)
+
 include(GoogleTest)
-gtest_discover_tests(geometry_tests)
+gtest_discover_tests(tests)

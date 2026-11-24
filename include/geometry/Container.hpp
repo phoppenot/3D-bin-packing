@@ -4,8 +4,8 @@
 
 struct Container {
     double width;
-    double height;
     double depth;
+    double height;
 };
 
 bool isInsideContainer(
