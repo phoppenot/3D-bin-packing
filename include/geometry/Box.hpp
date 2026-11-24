@@ -25,7 +25,7 @@ struct Position {
 };
 
 struct Placement {
-    OrientedBox oriented_box;
+    OrientedBox orientedBox;
     Position position;
 };
 
@@ -41,3 +41,7 @@ std::vector<OrientedBox> orientations(const Box& box);
 
 // Returns true if the orientation is ideed an orientation of the box
 bool isOrientation(const Box& box, const OrientedBox& orientation);
+
+
+// Returns true if the position is inside the placement
+bool isInside(const Position& position, const Placement& placement);

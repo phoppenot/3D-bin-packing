@@ -2,12 +2,12 @@
 
 bool isInsideContainer(const Placement &placement, const Container &container)
 {
-    OrientedBox box = placement.oriented_box;
+    OrientedBox box = placement.orientedBox;
 
     return 
-        placement.position.x >= 0 && placement.position.x + placement.oriented_box.width <= container.width &&
-        placement.position.y >= 0 && placement.position.y + placement.oriented_box.depth <= container.depth &&
-        placement.position.z >= 0 && placement.position.z + placement.oriented_box.height <= container.height;
+        placement.position.x >= 0 && placement.position.x + placement.orientedBox.width <= container.width &&
+        placement.position.y >= 0 && placement.position.y + placement.orientedBox.depth <= container.depth &&
+        placement.position.z >= 0 && placement.position.z + placement.orientedBox.height <= container.height;
 }
 
 bool canPlace(const Placement& placement, const Container& container, const std::vector<Placement>& placements)

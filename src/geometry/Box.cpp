@@ -6,9 +6,9 @@
 bool intersects(const Placement &a, const Placement &b)
 {
     return 
-        a.position.x < b.position.x + b.oriented_box.width && b.position.x < a.position.x + a.oriented_box.width &&
-        a.position.y < b.position.y + b.oriented_box.depth && a.position.y < b.position.y + b.oriented_box.depth &&
-        a.position.z < b.position.z + b.oriented_box.height && a.position.z < b.position.z + b.oriented_box.height;
+        a.position.x < b.position.x + b.orientedBox.width && b.position.x < a.position.x + a.orientedBox.width &&
+        a.position.y < b.position.y + b.orientedBox.depth && a.position.y < b.position.y + b.orientedBox.depth &&
+        a.position.z < b.position.z + b.orientedBox.height && a.position.z < b.position.z + b.orientedBox.height;
 }
 
 std::vector<OrientedBox> orientations(const Box& box)
@@ -49,4 +49,12 @@ bool isOrientation(const Box& box, const OrientedBox& orientation)
     std::sort(a.begin(), a.end());
     std::sort(b.begin(), b.end());
     return a == b;
+}
+
+bool isInside(const Position& position, const Placement& placement)
+{
+    return
+        placement.position.x <= position.x && position.x < placement.position.x + placement.orientedBox.width &&
+        placement.position.y <= position.y && position.y < placement.position.y + placement.orientedBox.depth &&
+        placement.position.z <= position.z && position.z < placement.position.z + placement.orientedBox.height;
 }
