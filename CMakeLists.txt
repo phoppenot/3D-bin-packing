@@ -14,9 +14,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(packing
     src/geometry/Box.cpp
     src/geometry/Container.cpp
-    src/InstanceReader.cpp
+    src/io/InstanceReader.cpp
+    src/io/ResultWriter.cpp
     src/algorithms/Greedy.cpp
-    src/ResultWriter.cpp
 )
 
 target_include_directories(packing

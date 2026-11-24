@@ -4,7 +4,7 @@
 
 #include "geometry/Box.hpp"
 #include "geometry/Container.hpp"
-#include "Instance.hpp"
+#include "io/Instance.hpp"
 
 
 std::vector<Placement> greedyAlgo(const Instance& instance);

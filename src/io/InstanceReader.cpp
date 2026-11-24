@@ -2,7 +2,7 @@
 #include <iostream>
 #include <string>
 
-#include "InstanceReader.hpp"
+#include "io/InstanceReader.hpp"
 
 Instance readFile(const std::string& filename)
 {

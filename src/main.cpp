@@ -1,8 +1,8 @@
 #include <iostream>
 
-#include "InstanceReader.hpp"
+#include "io/InstanceReader.hpp"
 #include "algorithms/Greedy.hpp"
-#include "ResultWriter.hpp"
+#include "io/ResultWriter.hpp"
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {

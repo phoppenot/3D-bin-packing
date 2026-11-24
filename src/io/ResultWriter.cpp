@@ -1,4 +1,4 @@
-#include "ResultWriter.hpp"
+#include "io/ResultWriter.hpp"
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <stdexcept>
