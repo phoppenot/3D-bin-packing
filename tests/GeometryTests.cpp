@@ -277,3 +277,110 @@ TEST(IsOrientationTest, RejectsDifferentRepeatedDimensions)
 
     EXPECT_FALSE(isOrientation(box, OrientedBox{1, 2.0, 3.0, 3.0, 10.0}));
 }
+
+
+// -----------------------------------------------------------------------------
+// canPlace()
+// -----------------------------------------------------------------------------
+
+TEST(canPlaceTest, ValidPlacementInEmptyContainer)
+{
+    Container container{10.0, 10.0, 10.0};
+    Placement placement{{1, 3.0, 3.0, 3.0, 5.0}, {0.0, 0.0, 0.0}};
+    std::vector<Placement> placements;
+
+    EXPECT_TRUE(canPlace(placement, container, placements));
+}
+
+TEST(canPlaceTest, ValidPlacementWithExistingPlacements)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement existing{{1, 3.0, 3.0, 3.0, 5.0}, {0.0, 0.0, 0.0}};
+    Placement candidate{{2, 3.0, 3.0, 3.0, 5.0}, {3.0, 0.0, 0.0}};
+
+    std::vector<Placement> placements{existing};
+
+    EXPECT_TRUE(canPlace(candidate, container, placements));
+}
+
+TEST(canPlaceTest, RejectsPlacementOutsideContainer)
+{
+    Container container{10.0, 10.0, 10.0};
+    Placement placement{{1, 3.0, 3.0, 3.0, 5.0}, {8.0, 0.0, 0.0}};
+    std::vector<Placement> placements;
+
+    EXPECT_FALSE(canPlace(placement, container, placements));
+}
+
+TEST(canPlaceTest, RejectsPlacementWithNegativeCoordinates)
+{
+    Container container{10.0, 10.0, 10.0};
+    Placement placement{{1, 3.0, 3.0, 3.0, 5.0}, {-1.0, 0.0, 0.0}};
+    std::vector<Placement> placements;
+
+    EXPECT_FALSE(canPlace(placement, container, placements));
+}
+
+TEST(canPlaceTest, RejectsPlacementIntersectingExistingPlacement)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement existing{{1, 4.0, 4.0, 4.0, 5.0}, {0.0, 0.0, 0.0}};
+    Placement candidate{{2, 4.0, 4.0, 4.0, 5.0}, {2.0, 2.0, 2.0}};
+
+    std::vector<Placement> placements{existing};
+
+    EXPECT_FALSE(canPlace(candidate, container, placements));
+}
+
+TEST(canPlaceTest, AllowsFaceContact)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement existing{{1, 3.0, 3.0, 3.0, 5.0}, {0.0, 0.0, 0.0}};
+    Placement candidate{{2, 3.0, 3.0, 3.0, 5.0}, {3.0, 0.0, 0.0}};
+
+    std::vector<Placement> placements{existing};
+
+    EXPECT_TRUE(canPlace(candidate, container, placements));
+}
+
+TEST(canPlaceTest, RejectsIntersectionWithAnyExistingPlacement)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement first{{1, 2.0, 2.0, 2.0, 5.0}, {0.0, 0.0, 0.0}};
+    Placement second{{2, 3.0, 3.0, 3.0, 5.0}, {5.0, 5.0, 5.0}};
+    Placement candidate{{3, 2.0, 2.0, 2.0, 5.0}, {1.0, 1.0, 1.0}};
+
+    std::vector<Placement> placements{first, second};
+
+    EXPECT_FALSE(canPlace(candidate, container, placements));
+}
+
+TEST(canPlaceTest, AllowsPlacementExactlyAtContainerBoundary)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement placement{{1, 3.0, 3.0, 3.0, 5.0}, {7.0, 7.0, 7.0}};
+    std::vector<Placement> placements;
+
+    EXPECT_TRUE(canPlace(placement, container, placements));
+}
+
+TEST(canPlaceTest, DoesNotModifyExistingPlacements)
+{
+    Container container{10.0, 10.0, 10.0};
+
+    Placement existing{{1, 3.0, 3.0, 3.0, 5.0}, {0.0, 0.0, 0.0}};
+    Placement candidate{{2, 3.0, 3.0, 3.0, 5.0}, {3.0, 0.0, 0.0}};
+
+    std::vector<Placement> placements{existing};
+
+    EXPECT_TRUE(canPlace(candidate, container, placements));
+
+    ASSERT_EQ(placements.size(), 1);
+    EXPECT_EQ(placements[0].position.x, 0.0);
+    EXPECT_EQ(placements[0].oriented_box.id, 1);
+}
