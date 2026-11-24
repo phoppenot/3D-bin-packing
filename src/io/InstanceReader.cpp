@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <unordered_set>
 
 #include "io/InstanceReader.hpp"
 
@@ -33,6 +34,7 @@ Instance readFile(const std::string& filename)
 
     // Read boxes
     std::vector<Box> boxes;
+    std::unordered_set<int> ids;
     for (const auto& boxJson : data["boxes"]) {
         const Box box = Box{boxJson["id"],
                             boxJson["width"],
@@ -41,6 +43,8 @@ Instance readFile(const std::string& filename)
                             boxJson["weight"]};
         if (box.width <= 0 || box.depth <= 0 || box.height <= 0)
             throw std::runtime_error("Invalid box dimensions: all dimensions must be strictly positive.");
+        if (!ids.insert(box.id).second)
+            throw std::runtime_error("Duplicate box id: " + std::to_string(box.id));
         boxes.push_back(box);
     }
 

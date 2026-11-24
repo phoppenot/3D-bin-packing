@@ -80,3 +80,11 @@ TEST(InstanceReaderTest, RejectMalformedJson)
         std::runtime_error
     );
 }
+
+TEST(InstanceReaderTest, RejectDuplicateId)
+{
+    EXPECT_THROW(
+        readFile(dataFile("invalid_duplicate_id.json")),
+        std::runtime_error
+    );
+}

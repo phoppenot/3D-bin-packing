@@ -1,0 +1,23 @@
+{
+    "container": {
+        "width": 20,
+        "depth": 15,
+        "height": 12
+    },
+    "boxes": [
+        {
+            "id": 1,
+            "width": 3,
+            "depth": 5,
+            "height": 7,
+            "weight": 10
+        },
+        {
+            "id": 1,
+            "width": 2,
+            "depth": 4,
+            "height": 6,
+            "weight": 5
+        }
+    ]
+}
