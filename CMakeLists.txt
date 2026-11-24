@@ -16,7 +16,7 @@ add_library(packing
     src/geometry/Container.cpp
     src/io/InstanceReader.cpp
     src/io/ResultWriter.cpp
-    src/algorithms/Greedy.cpp
+    src/algorithms/GreedyNaive.cpp
 )
 
 target_include_directories(packing

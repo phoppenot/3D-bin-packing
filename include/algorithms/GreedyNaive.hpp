@@ -7,4 +7,4 @@
 #include "io/Instance.hpp"
 
 
-std::vector<Placement> greedyAlgo(const Instance& instance);
+std::vector<Placement> greedyNaive(const Instance& instance);

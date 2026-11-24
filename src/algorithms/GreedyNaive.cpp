@@ -1,9 +1,9 @@
 #include <algorithm>
 
-#include "algorithms/Greedy.hpp"
+#include "algorithms/GreedyNaive.hpp"
 
 
-std::vector<Placement> greedyAlgo(const Instance& instance)
+std::vector<Placement> greedyNaive(const Instance& instance)
 {
     std::vector<Placement> placements;
     std::vector<Position> extremePoints = {{0, 0, 0}};

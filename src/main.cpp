@@ -1,7 +1,7 @@
 #include <iostream>
 
 #include "io/InstanceReader.hpp"
-#include "algorithms/Greedy.hpp"
+#include "algorithms/GreedyNaive.hpp"
 #include "io/ResultWriter.hpp"
 
 int main(int argc, char* argv[]) {
@@ -15,7 +15,7 @@ int main(int argc, char* argv[]) {
 
         printInstance(instance);
 
-        std::vector<Placement> placements = greedyAlgo(instance);
+        std::vector<Placement> placements = greedyNaive(instance);
 
         writeResult("results/tiny_result.json", instance.container, placements);
 
