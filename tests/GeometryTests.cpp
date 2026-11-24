@@ -382,5 +382,5 @@ TEST(canPlaceTest, DoesNotModifyExistingPlacements)
 
     ASSERT_EQ(placements.size(), 1);
     EXPECT_EQ(placements[0].position.x, 0.0);
-    EXPECT_EQ(placements[0].oriented_box.id, 1);
+    EXPECT_EQ(placements[0].orientedBox.id, 1);
 }

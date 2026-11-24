@@ -1,6 +1,8 @@
 #include <iostream>
 
 #include "InstanceReader.hpp"
+#include "algorithms/Greedy.hpp"
+#include "ResultWriter.hpp"
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
@@ -12,6 +14,10 @@ int main(int argc, char* argv[]) {
         Instance instance = readFile(argv[1]);
 
         printInstance(instance);
+
+        std::vector<Placement> placements = greedyAlgo(instance);
+
+        writeResult("results/tiny_result.json", instance.container, placements);
 
     }
     catch (const std::exception& e) {
