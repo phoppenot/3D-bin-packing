@@ -1,3 +1,6 @@
+#include <array>
+#include <algorithm>
+
 #include "geometry/Box.hpp"
 
 bool intersects(const Placement &a, const Placement &b)
@@ -6,4 +9,44 @@ bool intersects(const Placement &a, const Placement &b)
         a.position.x < b.position.x + b.oriented_box.width && b.position.x < a.position.x + a.oriented_box.width &&
         a.position.y < b.position.y + b.oriented_box.depth && a.position.y < b.position.y + b.oriented_box.depth &&
         a.position.z < b.position.z + b.oriented_box.height && a.position.z < b.position.z + b.oriented_box.height;
+}
+
+std::vector<OrientedBox> orientations(const Box& box)
+{
+    std::vector<OrientedBox> ori;
+    // main orientation (w, d, h)
+    ori.push_back(OrientedBox{box.id, box.width, box.depth, box.height, box.weight});
+    
+    bool sameWD = box.width == box.depth;
+    bool sameWH = box.width == box.height;
+    bool sameDH = box.depth == box.height;
+
+    if (!sameWD) // orientation (d, w, h)
+        ori.push_back(OrientedBox{box.id, box.depth, box.width, box.height, box.weight});
+    
+    if (!sameWH) // orientation (h, d, w)
+        ori.push_back(OrientedBox{box.id, box.height, box.depth, box.width, box.weight});
+
+    if (!sameDH) // orientation (w, h, d)
+        ori.push_back(OrientedBox{box.id, box.width, box.height, box.depth, box.weight});
+
+    if (!(sameWH || sameWD || sameDH)) {
+        // orientation (d, h, w)
+        ori.push_back(OrientedBox{box.id, box.depth, box.height, box.width, box.weight});
+        // orientation (h, w, d)
+        ori.push_back(OrientedBox{box.id, box.height, box.width, box.depth, box.weight});
+    } 
+    return ori;
+}
+
+bool isOrientation(const Box& box, const OrientedBox& orientation)
+{
+    if (box.id != orientation.id || box.weight != orientation.weight)
+        return false;
+
+    std::array<double, 3> a = {box.width, box.depth, box.height};
+    std::array<double, 3> b = {orientation.width, orientation.depth, orientation.height};
+    std::sort(a.begin(), a.end());
+    std::sort(b.begin(), b.end());
+    return a == b;
 }

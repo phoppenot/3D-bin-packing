@@ -107,3 +107,173 @@ TEST(ContainerTests, BoxLargerThanContainer) {
 
     EXPECT_FALSE(isInsideContainer(placement, container));
 }
+
+
+// -----------------------------------------------------------------------------
+// orientations()
+// -----------------------------------------------------------------------------
+
+TEST(OrientationsTest, AllDimensionsDifferent)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 6);
+
+    // Every orientation must be a valid permutation of the original dimensions.
+    for (const auto& orientation : result)
+        EXPECT_TRUE(isOrientation(box, orientation));
+}
+
+TEST(OrientationsTest, TwoEqualWidthAndDepth)
+{
+    Box box{1, 2.0, 2.0, 3.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 3);
+
+    for (const auto& orientation : result)
+        EXPECT_TRUE(isOrientation(box, orientation));
+}
+
+TEST(OrientationsTest, TwoEqualWidthAndHeight)
+{
+    Box box{1, 2.0, 3.0, 2.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 3);
+
+    for (const auto& orientation : result)
+        EXPECT_TRUE(isOrientation(box, orientation));
+}
+
+TEST(OrientationsTest, TwoEqualDepthAndHeight)
+{
+    Box box{1, 3.0, 2.0, 2.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 3);
+
+    for (const auto& orientation : result)
+        EXPECT_TRUE(isOrientation(box, orientation));
+}
+
+TEST(OrientationsTest, AllDimensionsEqual)
+{
+    Box box{1, 2.0, 2.0, 2.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 1);
+
+    EXPECT_TRUE(isOrientation(box, result[0]));
+}
+
+TEST(OrientationsTest, AllOrientationsAreUnique)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 6);
+
+    for (std::size_t i = 0; i < result.size(); ++i) {
+        for (std::size_t j = i + 1; j < result.size(); ++j) {
+            EXPECT_FALSE(
+                result[i].width == result[j].width &&
+                result[i].depth == result[j].depth &&
+                result[i].height == result[j].height
+            );
+        }
+    }
+}
+
+TEST(OrientationsTest, PreserveIdAndWeight)
+{
+    Box box{42, 2.0, 3.0, 4.0, 15.0};
+
+    std::vector<OrientedBox> result = orientations(box);
+
+    ASSERT_EQ(result.size(), 6);
+
+    for (const auto& orientation : result) {
+        EXPECT_EQ(orientation.id, box.id);
+        EXPECT_EQ(orientation.weight, box.weight);
+    }
+}
+
+
+// -----------------------------------------------------------------------------
+// isOrientation()
+// -----------------------------------------------------------------------------
+
+TEST(IsOrientationTest, AcceptsOriginalOrientation)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+    OrientedBox orientation{1, 2.0, 3.0, 4.0, 10.0};
+
+    EXPECT_TRUE(isOrientation(box, orientation));
+}
+
+TEST(IsOrientationTest, AcceptsPermutedDimensions)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 3.0, 2.0, 4.0, 10.0}));
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 4.0, 3.0, 2.0, 10.0}));
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 2.0, 4.0, 3.0, 10.0}));
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 3.0, 4.0, 2.0, 10.0}));
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 4.0, 2.0, 3.0, 10.0}));
+}
+
+TEST(IsOrientationTest, RejectsDifferentId)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+    OrientedBox orientation{2, 2.0, 3.0, 4.0, 10.0};
+
+    EXPECT_FALSE(isOrientation(box, orientation));
+}
+
+TEST(IsOrientationTest, RejectsDifferentWeight)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+    OrientedBox orientation{1, 2.0, 3.0, 4.0, 11.0};
+
+    EXPECT_FALSE(isOrientation(box, orientation));
+}
+
+TEST(IsOrientationTest, RejectsDifferentDimensions)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+
+    EXPECT_FALSE(isOrientation(box, OrientedBox{1, 2.0, 3.0, 5.0, 10.0}));
+}
+
+TEST(IsOrientationTest, RejectsSameVolumeButDifferentDimensions)
+{
+    Box box{1, 2.0, 3.0, 4.0, 10.0};
+
+    // Same volume (24), but not a permutation of the original dimensions.
+    OrientedBox orientation{1, 1.0, 4.0, 6.0, 10.0};
+
+    EXPECT_FALSE(isOrientation(box, orientation));
+}
+
+TEST(IsOrientationTest, AcceptsRepeatedDimensions)
+{
+    Box box{1, 2.0, 2.0, 3.0, 10.0};
+
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 3.0, 2.0, 2.0, 10.0}));
+    EXPECT_TRUE(isOrientation(box, OrientedBox{1, 2.0, 3.0, 2.0, 10.0}));
+}
+
+TEST(IsOrientationTest, RejectsDifferentRepeatedDimensions)
+{
+    Box box{1, 2.0, 2.0, 3.0, 10.0};
+
+    EXPECT_FALSE(isOrientation(box, OrientedBox{1, 2.0, 3.0, 3.0, 10.0}));
+}

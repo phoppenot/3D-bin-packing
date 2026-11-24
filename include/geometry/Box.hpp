@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 struct Box {
     int id;
     double width;
@@ -27,7 +29,15 @@ struct Placement {
     Position position;
 };
 
-bool intersects(
-    const Placement& a,
-    const Placement& b
-);
+
+// Returns true if the two placements overlap.
+// Face, edge and corner contact are not considered intersections.
+bool intersects(const Placement& a, const Placement& b);
+
+
+// Returns the list of all possible orientations of a Box.
+// Generates exactly once each orientation.
+std::vector<OrientedBox> orientations(const Box& box);
+
+// Returns true if the orientation is ideed an orientation of the box
+bool isOrientation(const Box& box, const OrientedBox& orientation);
