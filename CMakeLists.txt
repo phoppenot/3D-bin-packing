@@ -17,6 +17,7 @@ add_library(packing
     src/io/InstanceReader.cpp
     src/io/ResultWriter.cpp
     src/algorithms/GreedyNaive.cpp
+    src/Checker.cpp
 )
 
 target_include_directories(packing

@@ -3,21 +3,43 @@
 #include "io/InstanceReader.hpp"
 #include "algorithms/GreedyNaive.hpp"
 #include "io/ResultWriter.hpp"
+#include "Checker.hpp"
 
 int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        std::cerr << "Usage: packing_solver <instance_file>\n";
+    if (argc != 4) {
+        std::cerr << "Usage: " << argv[0] << " <instance.json> <algorithm> <output.json>\n";
         return 1;
     }
 
     try {
-        Instance instance = readFile(argv[1]);
+        const std::string instanceFilename = argv[1];
+        const std::string algorithmName = argv[2];
+        const std::string outputFilename = argv[3];
 
+        // Read instance
+        Instance instance = readFile(instanceFilename);
+
+        // Temporary printing of the instance
         printInstance(instance);
 
-        std::vector<Placement> placements = greedyNaive(instance);
+        std::vector<Placement> packing;
 
-        writeResult("results/tiny_result.json", instance.container, placements);
+        if (algorithmName == "greedyNaive") {
+            packing = greedyNaive(instance);
+        }
+        else {
+            throw std::invalid_argument(
+                "Unknown algorithm: " + algorithmName
+            );
+        }
+
+        // Validate packing
+        if (!isValidPacking(instance, packing)) {
+            throw std::runtime_error("Algorithm returned an invalid packing.");
+        }
+
+        // Write result
+        writeResult(outputFilename, instance.container, packing);
 
     }
     catch (const std::exception& e) {
