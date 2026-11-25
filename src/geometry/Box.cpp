@@ -6,9 +6,14 @@
 bool intersects(const Placement &a, const Placement &b)
 {
     return 
-        a.position.x < b.position.x + b.orientedBox.width && b.position.x < a.position.x + a.orientedBox.width &&
-        a.position.y < b.position.y + b.orientedBox.depth && a.position.y < b.position.y + b.orientedBox.depth &&
-        a.position.z < b.position.z + b.orientedBox.height && a.position.z < b.position.z + b.orientedBox.height;
+        a.position.x < b.position.x + b.orientedBox.width &&
+        b.position.x < a.position.x + a.orientedBox.width &&
+
+        a.position.y < b.position.y + b.orientedBox.depth &&
+        b.position.y < a.position.y + a.orientedBox.depth &&
+
+        a.position.z < b.position.z + b.orientedBox.height &&
+        b.position.z < a.position.z + a.orientedBox.height;
 }
 
 std::vector<OrientedBox> orientations(const Box& box)

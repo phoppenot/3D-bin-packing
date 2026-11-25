@@ -14,9 +14,44 @@ TEST(IntersectionTests, SeparatedBoxes) {
     EXPECT_FALSE(intersects(a, b));
 }
 
-TEST(IntersectionTests, TouchingByFace) {
+TEST(IntersectionTests, TouchingByFaceAlongX) {
     Placement a{{1, 2, 2, 2, 1}, {0, 0, 0}};
     Placement b{{2, 2, 2, 2, 1}, {2, 0, 0}};
+
+    EXPECT_FALSE(intersects(a, b));
+}
+
+TEST(IntersectionTests, TouchingByFaceAlongNegativeX) {
+    Placement a{{1, 2, 2, 2, 1}, {2, 0, 0}};
+    Placement b{{2, 2, 2, 2, 1}, {0, 0, 0}};
+
+    EXPECT_FALSE(intersects(a, b));
+}
+
+TEST(IntersectionTests, TouchingByFaceAlongY) {
+    Placement a{{1, 2, 2, 2, 1}, {0, 0, 0}};
+    Placement b{{2, 2, 2, 2, 1}, {0, 2, 0}};
+
+    EXPECT_FALSE(intersects(a, b));
+}
+
+TEST(IntersectionTests, TouchingByFaceAlongNegativeY) {
+    Placement a{{1, 2, 2, 2, 1}, {0, 2, 0}};
+    Placement b{{2, 2, 2, 2, 1}, {0, 0, 0}};
+
+    EXPECT_FALSE(intersects(a, b));
+}
+
+TEST(IntersectionTests, TouchingByFaceAlongZ) {
+    Placement a{{1, 2, 2, 2, 1}, {0, 0, 0}};
+    Placement b{{2, 2, 2, 2, 1}, {0, 0, 2}};
+
+    EXPECT_FALSE(intersects(a, b));
+}
+
+TEST(IntersectionTests, TouchingByFaceAlongNegativeZ) {
+    Placement a{{1, 2, 2, 2, 1}, {0, 0, 2}};
+    Placement b{{2, 2, 2, 2, 1}, {0, 0, 0}};
 
     EXPECT_FALSE(intersects(a, b));
 }
