@@ -26,6 +26,8 @@ add_library(packing_core STATIC
     src/geometry/Box.cpp
     src/geometry/Container.cpp
     src/algorithms/GreedyNaive.cpp
+    src/algorithms/GreedyExtremePoints.cpp
+    src/evaluations/Metrics.cpp
     src/Checker.cpp
 )
 

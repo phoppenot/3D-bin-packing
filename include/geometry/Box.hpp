@@ -22,6 +22,11 @@ struct Position {
     double x;
     double y;
     double z;
+
+    bool operator==(const Position& other) const
+    {
+        return x == other.x && y == other.y && z == other.z;
+    }
 };
 
 struct Placement {
