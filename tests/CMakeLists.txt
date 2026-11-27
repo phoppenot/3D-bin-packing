@@ -14,6 +14,7 @@ add_executable(tests
 
 target_link_libraries(tests
     PRIVATE
+        project_warnings
         packing_core
         packing_io
         GTest::gtest_main

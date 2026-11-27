@@ -10,6 +10,17 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+
+# Compiler warnings
+add_library(project_warnings INTERFACE)
+
+target_compile_options(project_warnings
+    INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+)
+
 # Libraries
 add_library(packing_core STATIC
     src/geometry/Box.cpp
@@ -23,6 +34,12 @@ target_include_directories(packing_core
         ${PROJECT_SOURCE_DIR}/include
 )
 
+
+target_link_libraries(packing_core
+    PRIVATE
+        project_warnings
+)
+
 add_library(packing_io STATIC
     src/io/ResultWriter.cpp
     src/io/InstanceReader.cpp
@@ -34,6 +51,7 @@ target_link_libraries(packing_io
     PUBLIC
         packing_core
     PRIVATE
+        project_warnings
         nlohmann_json::nlohmann_json
 )
 
@@ -43,6 +61,7 @@ add_executable(packing_solver src/main.cpp)
 
 target_link_libraries(packing_solver
     PRIVATE
+        project_warnings
         packing_core
         packing_io
 )
