@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.24)
 
 project(3d_bin_packing
     VERSION 0.1.0
@@ -10,27 +10,42 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Library
-add_library(packing
+# Libraries
+add_library(packing_core STATIC
     src/geometry/Box.cpp
     src/geometry/Container.cpp
-    src/io/InstanceReader.cpp
-    src/io/ResultWriter.cpp
     src/algorithms/GreedyNaive.cpp
     src/Checker.cpp
 )
 
-target_include_directories(packing
+target_include_directories(packing_core
     PUBLIC
         ${PROJECT_SOURCE_DIR}/include
 )
 
-# Main executable
-add_executable(packing_solver
-    src/main.cpp
+add_library(packing_io STATIC
+    src/io/ResultWriter.cpp
+    src/io/InstanceReader.cpp
 )
 
-target_link_libraries(packing_solver PRIVATE packing)
+find_package(nlohmann_json REQUIRED)
+
+target_link_libraries(packing_io
+    PUBLIC
+        packing_core
+    PRIVATE
+        nlohmann_json::nlohmann_json
+)
+
+
+# Main executable
+add_executable(packing_solver src/main.cpp)
+
+target_link_libraries(packing_solver
+    PRIVATE
+        packing_core
+        packing_io
+)
 
 # Tests
 enable_testing()

@@ -3,7 +3,6 @@
 #include <fstream>
 #include <stdexcept>
 
-using json = nlohmann::json;
 
 void writeResult(
     const std::string& filename,
@@ -11,7 +10,7 @@ void writeResult(
     const std::vector<Placement>& placements
 )
 {
-    json result;
+    nlohmann::json result;
 
     result["container"] = {
         {"width", container.width},
@@ -19,7 +18,7 @@ void writeResult(
         {"height", container.height}
     };
 
-    result["placements"] = json::array();
+    result["placements"] = nlohmann::json::array();
 
     for (const auto& placement : placements) {
         result["placements"].push_back({
