@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "geometry/Container.hpp"
-#include "io/Instance.hpp"
+#include "Instance.hpp"
 
 template <typename Func, typename... Args>
 double measureRuntime(Func&& func, Args&&... args)
