@@ -6,6 +6,7 @@
 #include "geometry/Box.hpp"
 #include "geometry/Container.hpp"
 #include "Instance.hpp"
+#include "evaluations/Metrics.hpp"
 
 
 
@@ -25,10 +26,11 @@ namespace scores {
     double smallestBoundingBox(const Placement& candidate, const PackingState& state);
 }
 
-void updateBoundingBox(Container& boundingBox, const Placement& candidate);
-
-void updateExtremePoints(std::vector<Position>& extremePoints, const Placement& candidate, const std::vector<Placement>& packing, const Container& container);
-
+enum class ExtremePointStrategy {
+    Adjacent,
+    Projected,
+    Combined
+};
 
 //
-std::vector<Placement> greedyExtremePoints(const Instance& instance, const ScoreFunction& scoreFunction);
+std::vector<Placement> greedyExtremePoints(const Instance& instance, const ScoreFunction& scoreFunction, ExtremePointStrategy strategy, SearchStats* stats = nullptr);

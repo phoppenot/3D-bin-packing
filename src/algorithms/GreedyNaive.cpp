@@ -1,9 +1,10 @@
 #include <algorithm>
+#include <array>
 
 #include "algorithms/GreedyNaive.hpp"
 
 
-std::vector<Placement> greedyNaive(const Instance& instance)
+std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
 {
     std::vector<Placement> placements;
     std::vector<Position> extremePoints = {{0, 0, 0}};
@@ -15,6 +16,10 @@ std::vector<Placement> greedyNaive(const Instance& instance)
 
     bool placed;
     for (const auto& box : boxes) {
+        // performance check
+        if (stats != nullptr)
+            stats->recordExtremePoints(extremePoints.size());
+
         placed = false;
         // going through all the orientations in no particular order
         for (const auto& oriented_box : orientations(box)) {
@@ -22,6 +27,11 @@ std::vector<Placement> greedyNaive(const Instance& instance)
             for (size_t i = 0; i < extremePoints.size(); ++i) {
                 const Position point = extremePoints[i];
                 const Placement candidate = Placement{oriented_box, point};
+
+                // performance check
+                if (stats != nullptr)
+                    stats->recordCanPlaceCall();
+                
                 if (canPlace(candidate, instance.container, placements)) {
                     // place the box in the container
                     placements.push_back(candidate);
@@ -30,11 +40,29 @@ std::vector<Placement> greedyNaive(const Instance& instance)
                     // remove the extreme point from the list
                     extremePoints.erase(extremePoints.begin() + i);
 
-                    // add the new extreme points
-                    extremePoints.push_back(Position{point.x + oriented_box.width, point.y, point.z});
-                    extremePoints.push_back(Position{point.x, point.y + oriented_box.depth, point.z});
-                    extremePoints.push_back(Position{point.x, point.y, point.z + oriented_box.height});
 
+                    // addition of the new extreme points
+                    std::array<Position, 3> newPoints = {   Position{point.x + oriented_box.width, point.y, point.z},
+                                                            Position{point.x, point.y + oriented_box.depth, point.z},
+                                                            Position{point.x, point.y, point.z + oriented_box.height}};
+                    for (const auto& point : newPoints) {
+                        // Check container boundaries
+                        if (point.x >= instance.container.width ||
+                            point.y >= instance.container.depth ||
+                            point.z >= instance.container.height)
+                            continue;
+
+                        // Check for duplicates
+                        if (std::find(extremePoints.begin(), extremePoints.end(), point) != extremePoints.end())
+                            continue;
+                        
+                        // Check whether the point is already occupied
+                        if (std::any_of(placements.begin(), placements.end(),
+                            [&point](const Placement& placement) {return isInside(point, placement);}))
+                            continue;
+
+                        extremePoints.push_back(point);
+                    }
                     break;
                 }
             }

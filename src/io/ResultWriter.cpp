@@ -44,3 +44,27 @@ void writeResult(
 
     file << result.dump(4);
 }
+
+void writeMetrics(const std::string &filename, const PackingMetrics &metrics)
+{
+    nlohmann::json metricsData;
+
+    metricsData = {
+        {"runtime_ms", metrics.runtime},
+        {"packed_boxes", metrics.packedBoxes},
+        {"unpacked_boxes", metrics.unpackedBoxes},
+        {"volume_utilization", metrics.volumeUtilization},
+        {"average_extreme_points", metrics.searchStats.averagePoints()},
+        {"max_extreme_points", metrics.searchStats.maxPoints},
+        {"placement_attempts", metrics.searchStats.canPlaceCalls},
+        {"valid", metrics.valid}
+    };
+
+    std::ofstream file(filename);
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Could not open output file: " + filename);
+    }
+
+    file << metricsData.dump(4);
+}
