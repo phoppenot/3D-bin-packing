@@ -2,6 +2,7 @@
 #include <array>
 
 #include "algorithms/GreedyNaive.hpp"
+#include "geometry/AABB.hpp"
 
 
 std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
@@ -28,12 +29,8 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
             for (size_t i = 0; i < extremePoints.size(); ++i) {
                 const Position point = extremePoints[i];
                 const Placement candidate = Placement{oriented_box, point};
-
-                // performance check
-                if (stats != nullptr)
-                    stats->recordCanPlaceCall();
                 
-                if (canPlace(candidate, instance.container, tree)) {
+                if (canPlace(candidate, instance.container, tree, stats)) {
                     // place the box in the container
                     packing.push_back(candidate);
                     // and in the tree
@@ -72,6 +69,11 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
             if (placed)
                 break;
         }
+    }
+
+    if (stats != nullptr) {
+        stats->treeHeight = tree.height();
+        stats->averageLeafDepth = tree.averageLeafDepth();
     }
 
     return packing;

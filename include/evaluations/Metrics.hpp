@@ -32,6 +32,11 @@ struct SearchStats {
     std::size_t maxPoints = 0;
     std::size_t iterations = 0;
     std::size_t canPlaceCalls = 0;
+    std::size_t collisionQueries = 0;
+    std::size_t visitedNodes = 0;
+
+    int treeHeight = -1;
+    double averageLeafDepth = -1.0;
 
     void recordExtremePoints(std::size_t count)
     {
@@ -48,6 +53,11 @@ struct SearchStats {
     double averagePoints() const
     {
         return iterations == 0 ? 0.0 : static_cast<double>(totalPoints) / iterations;
+    }
+
+    double averageVisitedNodes() const
+    {
+        return iterations == 0 ? 0.0 : static_cast<double>(visitedNodes) / collisionQueries;
     }
 };
 

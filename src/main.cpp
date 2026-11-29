@@ -40,10 +40,15 @@ void compareAlgorithms(const Instance& instance) {
                         << std::setw(10) << "Avg EPs"
                         << std::setw(10) << "Max EPs"
                         << std::setw(20) << "Placement attempts"
+                        << std::setw(13) << "Tree height"
+                        << std::setw(16) << "Avg leaf depth"
+                        << std::setw(20) << "Collision queries"
+                        << std::setw(17) << "Visited nodes"
+                        << std::setw(20) << "Avg visited nodes"
                         << std::setw(8)  << "Valid"
           << '\n';
 
-    std::cout << std::string(131, '-') << '\n';
+    std::cout << std::string(217, '-') << '\n';
 
     std::vector<Placement> packing;
 
@@ -53,34 +58,44 @@ void compareAlgorithms(const Instance& instance) {
         packing = greedyNaive(instance, &stats);
     });
 
-    std::cout << std::left  << std::setw(30) << "greedyNaive"
-          << std::right << std::fixed << std::setprecision(2)
-          << std::setw(15) << runtime
-          << std::setw(10) << placedBoxes(packing)
-          << std::setw(10) << unplacedBoxes(packing, instance)
-          << std::setw(15) << 100.0 * volumeUtilization(packing, instance.container)
-          << std::setw(10) << stats.averagePoints()
-          << std::setw(10) << stats.maxPoints
-          << std::setw(20) << stats.canPlaceCalls
-          << std::setw(8)  << (isValidPacking(instance, packing) ? "Yes" : "No")
-          << '\n';
+    std::cout   << std::left  << std::setw(30) << "greedyNaive"
+                << std::right << std::fixed << std::setprecision(2)
+                << std::setw(15) << runtime
+                << std::setw(10) << placedBoxes(packing)
+                << std::setw(10) << unplacedBoxes(packing, instance)
+                << std::setw(15) << 100.0 * volumeUtilization(packing, instance.container)
+                << std::setw(10) << stats.averagePoints()
+                << std::setw(10) << stats.maxPoints
+                << std::setw(20) << stats.canPlaceCalls
+                << std::setw(13) << stats.treeHeight
+                << std::setw(16) << stats.averageLeafDepth
+                << std::setw(20) << stats.collisionQueries
+                << std::setw(17) << stats.visitedNodes
+                << std::setw(20) << stats.averageVisitedNodes()
+                << std::setw(8)  << (isValidPacking(instance, packing) ? "Yes" : "No")
+                << '\n';
 
     for (auto [name, score] : strategies) {
         SearchStats stats;
         double runtime = measureRuntime([&]() {
             packing = greedyExtremePoints(instance, score, ExtremePointStrategy::Combined, &stats);
         });
-        std::cout << std::left  << std::setw(30) << name
-          << std::right << std::fixed << std::setprecision(2)
-          << std::setw(15) << runtime
-          << std::setw(10) << placedBoxes(packing)
-          << std::setw(10) << unplacedBoxes(packing, instance)
-          << std::setw(15) << 100.0 * volumeUtilization(packing, instance.container)
-          << std::setw(10) << stats.averagePoints()
-          << std::setw(10) << stats.maxPoints
-          << std::setw(20) << stats.canPlaceCalls
-          << std::setw(8)  << (isValidPacking(instance, packing) ? "Yes" : "No")
-          << '\n';
+        std::cout   << std::left  << std::setw(30) << name
+                    << std::right << std::fixed << std::setprecision(2)
+                    << std::setw(15) << runtime
+                    << std::setw(10) << placedBoxes(packing)
+                    << std::setw(10) << unplacedBoxes(packing, instance)
+                    << std::setw(15) << 100.0 * volumeUtilization(packing, instance.container)
+                    << std::setw(10) << stats.averagePoints()
+                    << std::setw(10) << stats.maxPoints
+                    << std::setw(20) << stats.canPlaceCalls
+                    << std::setw(13) << stats.treeHeight
+                    << std::setw(16) << stats.averageLeafDepth
+                    << std::setw(20) << stats.collisionQueries
+                    << std::setw(17) << stats.visitedNodes
+                    << std::setw(20) << stats.averageVisitedNodes()
+                    << std::setw(8)  << (isValidPacking(instance, packing) ? "Yes" : "No")
+                    << '\n';
     }
 }
 

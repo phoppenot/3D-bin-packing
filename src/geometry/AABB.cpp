@@ -1,4 +1,5 @@
 #include "geometry/AABB.hpp"
+#include "evaluations/Metrics.hpp"
 
 
 AABB toAABB(const Placement& placement)
@@ -41,9 +42,32 @@ void AABBTree::insert(const AABB &bounds)
     insert(this->root, bounds);
 }
 
-bool AABBTree::hasCollision(const AABB &bounds) const
+bool AABBTree::hasCollision(const AABB &bounds, SearchStats* stats) const
 {
-    return this->root && hasCollision(*root, bounds);
+    if (stats)
+        ++stats->collisionQueries;
+
+    return this->root && hasCollision(*root, bounds, stats);
+}
+
+int AABBTree::height() const
+{
+    if (this->root == nullptr)
+        return -1;
+
+    return height(*(this->root));
+}
+
+double AABBTree::averageLeafDepth() const
+{
+    if (this->root == nullptr)
+        return -1.0;
+
+    std::size_t totalDepth = 0;
+    std::size_t leafCount = 0;
+    collectLeafDepths(*(this->root), 0, totalDepth, leafCount);
+
+    return static_cast<double>(totalDepth) / leafCount;
 }
 
 void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
@@ -80,13 +104,36 @@ void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
     node->bounds = merge(node->left->bounds, node->right->bounds);
 }
 
-bool AABBTree::hasCollision(const Node &node, const AABB &bounds)
+bool AABBTree::hasCollision(const Node &node, const AABB &bounds, SearchStats* stats)
 {
+    if (stats)
+        ++stats->visitedNodes;
+
     if (!intersects(node.bounds, bounds))
         return false;
     
     if (node.isLeaf())
         return true;
     
-    return hasCollision(*node.left, bounds) || hasCollision(*node.right, bounds);
+    return hasCollision(*node.left, bounds, stats) || hasCollision(*node.right, bounds, stats);
+}
+
+int AABBTree::height(const Node &node)
+{
+    if (node.isLeaf())
+        return 0;
+    
+    return 1 + std::max(height(*node.left), height(*node.right));
+}
+
+void AABBTree::collectLeafDepths(const Node &node, std::size_t depth, std::size_t &totalDepth, std::size_t &leafCount)
+{
+    if (node.isLeaf()) {
+        totalDepth += depth;
+        ++leafCount;
+        return;
+    }
+
+    collectLeafDepths(*(node.left), depth + 1, totalDepth, leafCount);
+    collectLeafDepths(*(node.right), depth + 1, totalDepth, leafCount);
 }

@@ -4,6 +4,8 @@
 
 #include "geometry/Box.hpp"
 
+struct SearchStats;
+
 struct AABB {
     Position min;
     Position max;
@@ -27,13 +29,16 @@ bool intersects(const AABB& a, const AABB& b);
 class AABBTree {
     public:
         void insert(const AABB& bounds);
-        bool hasCollision(const AABB& bounds) const;
+        bool hasCollision(const AABB& bounds, SearchStats* stats = nullptr) const;
+        int height() const;
+        double averageLeafDepth() const;
 
     private:
         struct Node {
             AABB bounds;
             std::unique_ptr<Node> left;
             std::unique_ptr<Node> right;
+            int height = 0;
 
             bool isLeaf() const
             {
@@ -44,5 +49,7 @@ class AABBTree {
         std::unique_ptr<Node> root;
 
         static void insert(std::unique_ptr<Node>& node, const AABB& bounds);
-        static bool hasCollision(const Node& node, const AABB& bounds);
+        static bool hasCollision(const Node& node, const AABB& bounds, SearchStats* stats);
+        static int height(const Node& node);
+        static void collectLeafDepths(const Node& node, std::size_t depth, std::size_t& totalDepth, std::size_t& leafCount);
 };

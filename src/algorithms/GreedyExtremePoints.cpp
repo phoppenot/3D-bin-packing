@@ -4,6 +4,7 @@
 #include <tuple>
 
 #include "algorithms/GreedyExtremePoints.hpp"
+#include "geometry/AABB.hpp"
 
 
 
@@ -249,13 +250,9 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
             for (size_t i = 0; i < extremePoints.size(); ++i) {
                 const Position point = extremePoints[i];
                 const Placement candidate = Placement{oriented_box, point};
-                
-                // performance check
-                if (stats != nullptr)
-                    stats->recordCanPlaceCall();
 
                 // testing if can be placed
-                if (canPlace(candidate, instance.container, tree)) {
+                if (canPlace(candidate, instance.container, tree, stats)) {
                     // compute score
                     double score = scoreFunction(candidate, state);
                     if (score < bestScore) {
@@ -278,6 +275,11 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
             // and in the tree
             tree.insert(toAABB(*bestCandidate));
         }
+    }
+
+    if (stats != nullptr) {
+        stats->treeHeight = tree.height();
+        stats->averageLeafDepth = tree.averageLeafDepth();
     }
 
     return packing;

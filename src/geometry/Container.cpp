@@ -1,4 +1,6 @@
 #include "geometry/Container.hpp"
+#include "geometry/AABB.hpp"
+#include "evaluations/Metrics.hpp"
 
 bool isInsideContainer(const Placement &placement, const Container &container)
 {
@@ -22,7 +24,10 @@ bool canPlace(const Placement& placement, const Container& container, const std:
     return true;
 }
 
-bool canPlace(const Placement& candidate, const Container& container, const AABBTree& tree)
+bool canPlace(const Placement& candidate, const Container& container, const AABBTree& tree, SearchStats* stats)
 {
-    return isInsideContainer(candidate, container) && !tree.hasCollision(toAABB(candidate));
+    if (stats != nullptr)
+        stats->recordCanPlaceCall();
+
+    return isInsideContainer(candidate, container) && !tree.hasCollision(toAABB(candidate), stats);
 }
