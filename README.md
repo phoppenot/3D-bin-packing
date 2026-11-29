@@ -1,42 +1,54 @@
 # 3D Bin Packing Solver
 
-A C++ implementation of algorithms for the three-dimensional bin packing problem.
+A C++ implementation of geometric algorithms and optimization heuristics for three-dimensional packing.
 
-This project explores geometric algorithms and optimization heuristics for packing rectangular boxes into a three-dimensional container while respecting geometric constraints.
+The project focuses on placement heuristics, efficient spatial collision queries, and reproducible evaluation of solution quality and runtime.
 
 **Status:** Work in progress.
 
 ## Problem Description
 
-Given a set of rectangular boxes and a container, the objective is to place as many boxes as possible inside the container while satisfying geometric constraints.
+Given a set of rectangular boxes and a single rectangular container, the objective is to maximize the total volume of packed boxes.
 
-Each box is characterized by its width, height and depth. Boxes may be rotated, provided that their orientation is compatible with the allowed rotations.
+Boxes can be rotated orthogonally. Each packed box must be entirely inside the container and must not overlap any other packed box. Face, edge and corner contacts are allowed.
 
-The solver aims to:
-- Maximize the total volume of packed boxes.
-- Avoid overlaps between boxes.
-- Ensure that all boxes remain inside the container.
-- Explore different placement strategies and heuristics.
-
-Additional constraints, such as stability and weight limits, may be considered in future extensions.
+The current solver considers geometric constraints only. Physical constraints such as stability and weight distribution are planned extensions.
 
 ## Implemented Algorithms
 
-This section will be updated as the project progresses.
+Both construction heuristics currently process boxes in decreasing order of volume.
 
-| Algorithm | Description | Status |
-|---|---|---|
-| Greedy placement | Places boxes sequentially according to a heuristic ordering | Planned |
-| Extreme Points | Generates candidate positions from the geometry of already placed boxes | Planned |
-| Local search | Attempts to improve an existing packing solution | Planned |
+| Algorithm | Description |
+|---|---|
+| `greedyNaive` | First feasible placement among candidate positions and box orientations. |
+| `greedyExtremePoints` | Evaluates feasible placements using a configurable scoring function and selects the best candidate. |
+
+### Extreme-point generation
+
+- `Adjacent`: generates candidate points adjacent to newly placed boxes.
+- `Projected`: generates candidate points using projections onto existing boxes and container boundaries.
+- `Combined`: uses both strategies.
+
+### Placement scoring functions
+
+All four functions are minimized.
+
+| Score | Criterion |
+|---|---|
+| `lowestPosition` | Height of the bottom of the placed box. |
+| `lowestTop` | Height of the top of the placed box. |
+| `closestToOrigin` | Sum of the coordinates of the placement position. |
+| `smallestBoundingBox` | Volume of the origin-anchored bounding box of the resulting packing. |
 
 ## Technical Features
 
-- 3D geometric representation of boxes and containers.
-- Collision detection and containment checks.
-- Orthogonal rotations of rectangular boxes.
-- Heuristic-based placement strategies.
-- Performance and solution-quality benchmarks.
+- Orthogonal box orientations, containment checks and axis-aligned collision detection.
+- Dynamic AABB (Axis-Aligned Bounding Box) tree for collision queries.
+- Greedy tree insertion based on bounding-box surface-area enlargement.
+- Height-based tree balancing through rotations, using surface area as a tie-breaker.
+- Independent packing validation.
+- JSON instance input and packing/metrics output.
+- 3D visualization, automated tests and reproducible benchmarks.
 
 ## Project Structure
 
@@ -66,8 +78,12 @@ This section will be updated as the project progresses.
 
 ## Requirements
 
-- C++20 compatible compiler
+- C++20-compatible compiler
 - CMake 3.20 or later
+- nlohmann/json
+- GoogleTest (fetched by CMake for the tests)
+- Python 3.10 or later for the benchmark scripts
+- Matplotlib for visualization and pandas for benchmark analysis
 
 ## Build
 
@@ -75,81 +91,104 @@ This section will be updated as the project progresses.
 git clone <repository-url>
 cd 3d-packing
 
-cmake -S . -B build
-cmake --build build
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release
 ```
 
 ## Run
 
-Run the solver by providing three arguments:
+Run the baseline solver and write a packing result to a JSON file:
 
 ```bash
-./build/packing_solver <path_to_instance.json> <algorithm> <output.json>
+./build/release/packing_solver instances/tiny.json greedyNaive results/greedyNaive_result.json
 ```
 
-For example:
+Run the benchmark mode with a selected score and extreme-point strategy:
 
 ```bash
-./build/packing_solver instances/tiny.json greedyNaive results/greedyNaive_result.json
+./build/release/packing_solver benchmark instances/tiny.json lowestTop results/metrics.json Combined
 ```
 
-The input must be a valid JSON instance file.
+For the baseline algorithm, no extreme-point strategy argument is required:
 
-Currently implemented algorithms:
-- greedyNaive
+```bash
+./build/release/packing_solver benchmark instances/tiny.json greedyNaive results/metrics.json
+```
 
+The input must be a valid JSON instance file. Benchmark mode writes performance and solution-quality metrics instead of a packing result.
 
 ## Visualization
 
 The visualization script requires Python 3 and Matplotlib.
 
-To visualize a packing result in 3D, run:
-
-```bash
-python3 visualization/visualization.py <output.json>
-```
-
-For example:
-
 ```bash
 python3 visualization/visualization.py results/greedyNaive_result.json
 ```
 
-The input file must be a JSON result generated by the solver.
-
+The input must be a JSON packing result generated by the solver.
 
 ## Testing
 
-Tests cover the main geometric operations, including:
-- Box containment.
-- Intersection detection.
-- Box rotations.
-- Placement validity.
+Automated tests cover:
+
+- Box containment, intersection detection and orthogonal rotations.
+- Placement feasibility and input validation.
+- AABB tree collision queries, including randomized comparisons against linear collision detection.
 
 Run the tests with:
 
 ```bash
-ctest --test-dir build --output-on-failure
+ctest --test-dir build/release --output-on-failure
 ```
 
 ## Benchmarks
 
-The algorithms will be evaluated using several metrics:
+The benchmark suite contains 90 reproducibly generated instances, covering:
 
-- **Volume utilization:** ratio between the total volume of packed boxes and the container volume.
-- **Number of packed boxes:** number of successfully placed boxes.
-- **Execution time:** time required to compute a packing solution.
+- Six families: uniform, homogeneous, heterogeneous, elongated, flat and perfect packings.
+- Three instance sizes: 50, 200 and 1,000 boxes.
+- Five random seeds per family and size.
 
-Benchmark instances will include different box sizes and instance characteristics.
+The baseline and the four scoring functions combined with three extreme-point strategies yield 13 configurations and 1,170 runs per solver version.
+
+To generate instances, run the benchmarks and analyze the results:
+
+```bash
+python3 benchmarks/generate_instances.py
+python3 benchmarks/run_benchmarks.py
+python3 benchmarks/analyze_results.py
+```
+
+### Metrics
+
+- Volume utilization and number of packed and unpacked boxes.
+- Solver runtime and packing validity.
+- Number of placement attempts and candidate extreme points.
+- AABB tree height and average leaf depth.
+- Number of collision queries and visited tree nodes.
+
+### Collision-detection performance
+
+Profiling identified collision detection as a major runtime bottleneck. Linear collision scans were replaced with a dynamic AABB tree, then height-based rotations were introduced to improve tree balance.
+
+The following table reports the aggregate solver runtime across all 390 benchmark runs for each instance size.
+
+| Boxes per instance | Linear scan | AABB tree | Balanced AABB tree | Overall speedup |
+|---:|---:|---:|---:|---:|
+| 50 | 0.083 s | 0.085 s | 0.084 s | 0.98x |
+| 200 | 3.606 s | 2.362 s | 2.182 s | 1.65x |
+| 1,000 | 651.969 s | 166.825 s | 130.283 s | 5.00x |
+
+All 1,170 packings were valid for each version, and the measured packing-quality metrics and placement-attempt counts remained unchanged across the three implementations.
+
+The speedup is most significant on large instances. The balanced version includes additional search instrumentation, so these timings are indicative rather than a strictly controlled comparison of balancing alone.
 
 ## Future Work
 
-- Implement and compare different placement heuristics.
-- Improve candidate-position generation.
-- Introduce stability constraints.
-- Explore local search strategies.
-- Add 3D visualization of packing solutions.
-- Evaluate algorithm performance on benchmark instances.
+- Separate box ordering from placement decisions to support both offline and online packing.
+- Explore beam search and lookahead-based placement under configurable computational budgets.
+- Investigate local search and other methods for improving existing solutions.
+- Introduce physical constraints, particularly packing stability.
 
 ## Author
 
