@@ -50,6 +50,11 @@ FIELDS = [
     "max_extreme_points",
     "placement_attempts",
     "valid",
+    "tree_height",
+    "average_leaf_depth",
+    "collision_queries",
+    "visited_nodes",
+    "average_visited_nodes",
 ]
 
 

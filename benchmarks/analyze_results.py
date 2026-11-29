@@ -17,6 +17,12 @@ summary = df.groupby(
     max_extreme_points=("max_extreme_points", "max"),
     mean_placement_attempts=("placement_attempts", "mean"),
     all_valid=("valid", "all"),
+    mean_tree_height=("tree_height", "mean"),
+    max_tree_height=("tree_height", "max"),
+    mean_leaf_depth=("average_leaf_depth", "mean"),
+    mean_collision_queries=("collision_queries", "mean"),
+    mean_total_visited_nodes=("visited_nodes", "mean"),
+    mean_visited_nodes_per_query=("average_visited_nodes", "mean"),
 ).reset_index()
 
 summary["mean_utilization"] *= 100
