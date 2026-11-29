@@ -50,6 +50,9 @@ class AABBTree {
 
         static void insert(std::unique_ptr<Node>& node, const AABB& bounds);
         static bool hasCollision(const Node& node, const AABB& bounds, SearchStats* stats);
-        static int height(const Node& node);
         static void collectLeafDepths(const Node& node, std::size_t depth, std::size_t& totalDepth, std::size_t& leafCount);
+        static void updateNode(Node& node);
+        static void rotateLeft(std::unique_ptr<Node>& node);
+        static void rotateRight(std::unique_ptr<Node>& node);
+        static void balance(std::unique_ptr<Node>& node);
 };

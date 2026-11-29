@@ -178,3 +178,15 @@ TEST(AABBTreeTests, RandomizedComparison)
         }
     }
 }
+
+TEST(AABBTreeTests, BalancedTree)
+{
+    AABBTree tree;
+
+    for (int i = 0; i < 128; ++i) {
+        const double x = 4.0 * i;
+        tree.insert(AABB{{x, 0, 0}, {x + 2, 2, 2}});
+    }
+
+    EXPECT_LE(tree.height(), 9);
+}

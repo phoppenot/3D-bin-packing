@@ -55,7 +55,7 @@ int AABBTree::height() const
     if (this->root == nullptr)
         return -1;
 
-    return height(*(this->root));
+    return this->root->height;
 }
 
 double AABBTree::averageLeafDepth() const
@@ -83,7 +83,7 @@ void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
         node->left = std::make_unique<Node>(Node{node->bounds, nullptr, nullptr});
         node->right = std::make_unique<Node>(Node{bounds, nullptr, nullptr});
 
-        node->bounds = newBounds;
+        updateNode(*node);
         return;
     }
 
@@ -101,7 +101,8 @@ void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
         insert(node->right, bounds);
     }
 
-    node->bounds = merge(node->left->bounds, node->right->bounds);
+    updateNode(*node);
+    balance(node);
 }
 
 bool AABBTree::hasCollision(const Node &node, const AABB &bounds, SearchStats* stats)
@@ -118,14 +119,6 @@ bool AABBTree::hasCollision(const Node &node, const AABB &bounds, SearchStats* s
     return hasCollision(*node.left, bounds, stats) || hasCollision(*node.right, bounds, stats);
 }
 
-int AABBTree::height(const Node &node)
-{
-    if (node.isLeaf())
-        return 0;
-    
-    return 1 + std::max(height(*node.left), height(*node.right));
-}
-
 void AABBTree::collectLeafDepths(const Node &node, std::size_t depth, std::size_t &totalDepth, std::size_t &leafCount)
 {
     if (node.isLeaf()) {
@@ -136,4 +129,81 @@ void AABBTree::collectLeafDepths(const Node &node, std::size_t depth, std::size_
 
     collectLeafDepths(*(node.left), depth + 1, totalDepth, leafCount);
     collectLeafDepths(*(node.right), depth + 1, totalDepth, leafCount);
+}
+
+void AABBTree::updateNode(Node &node)
+{
+    node.bounds = merge(node.left->bounds, node.right->bounds);
+    node.height = 1 + std::max(node.left->height, node.right->height);
+}
+
+void AABBTree::rotateLeft(std::unique_ptr<Node> &node)
+{
+    auto rightChild = std::move(node->right);
+
+    const int leftHeight = rightChild->left->height;
+    const int rightHeight = rightChild->right->height;
+
+    const bool moveRight =
+        leftHeight > rightHeight ||
+        (leftHeight == rightHeight &&
+        surfaceArea(merge(node->left->bounds, rightChild->right->bounds)) <
+        surfaceArea(merge(node->left->bounds, rightChild->left->bounds)));
+
+
+    if (moveRight) {
+        node->right = std::move(rightChild->right);
+        rightChild->right = std::move(node);
+        updateNode(*rightChild->right);
+    }
+    else {
+        node->right = std::move(rightChild->left);
+        rightChild->left = std::move(node);
+        updateNode(*rightChild->left);
+    }
+
+    node = std::move(rightChild);
+    updateNode(*node);
+}
+
+void AABBTree::rotateRight(std::unique_ptr<Node> &node)
+{
+    auto leftChild = std::move(node->left);
+
+    const int leftHeight = leftChild->left->height;
+    const int rightHeight = leftChild->right->height;
+
+    const bool moveRight =
+        leftHeight > rightHeight ||
+        (leftHeight == rightHeight &&
+        surfaceArea(merge(node->right->bounds, leftChild->right->bounds)) <
+        surfaceArea(merge(node->right->bounds, leftChild->left->bounds)));
+
+
+    if (moveRight) {
+        node->left = std::move(leftChild->right);
+        leftChild->right = std::move(node);
+        updateNode(*leftChild->right);
+    }
+    else {
+        node->left = std::move(leftChild->left);
+        leftChild->left = std::move(node);
+        updateNode(*leftChild->left);
+    }
+
+    node = std::move(leftChild);
+    updateNode(*node);
+}
+
+void AABBTree::balance(std::unique_ptr<Node> &node)
+{
+    if (node->isLeaf())
+            return;
+
+    const int factor = node->right->height - node->left->height;
+
+    if (factor > 1)
+        rotateLeft(node);
+    else if (factor < -1)
+        rotateRight(node);
 }
