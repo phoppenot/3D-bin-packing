@@ -5,6 +5,9 @@
 #include "io/InstanceReader.hpp"
 #include "algorithms/GreedyNaive.hpp"
 #include "algorithms/GreedyExtremePoints.hpp"
+#include "algorithms/BoxOrdering.cpp"
+#include "algorithms/PartialPacking.cpp"
+#include "algorithms/Scores.cpp"
 #include "io/ResultWriter.hpp"
 #include "evaluations/Metrics.hpp"
 #include "Checker.hpp"
@@ -120,6 +123,8 @@ int main(int argc, char* argv[]) {
             // Read instance
             Instance instance = readFile(instanceFilename);
 
+            sortByDecreasingVolume(instance.boxes);
+
             // Temporary printing of the instance
             printInstance(instance);
 
@@ -155,6 +160,8 @@ int main(int argc, char* argv[]) {
             // Read instance
             Instance instance = readFile(instanceFilename);
 
+            sortByDecreasingVolume(instance.boxes);
+
             std::vector<Placement> packing;
             SearchStats stats;
             double runtime;
@@ -185,6 +192,8 @@ int main(int argc, char* argv[]) {
 
             // Read instance
             Instance instance = readFile(instanceFilename);
+
+            sortByDecreasingVolume(instance.boxes);
 
             compareAlgorithms(instance);
         }

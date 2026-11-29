@@ -70,6 +70,20 @@ double AABBTree::averageLeafDepth() const
     return static_cast<double>(totalDepth) / leafCount;
 }
 
+AABBTree::AABBTree(const AABBTree& other) : root(other.root ? clone(*other.root) : nullptr) {}
+
+AABBTree &AABBTree::operator=(const AABBTree &other)
+{
+    if (!other.root) {
+        this->root = nullptr;
+        return *this;
+    }
+
+    root = other.root ? clone(*other.root) : nullptr;
+
+    return *this;
+}
+
 void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
 {
     if (node == nullptr) {
@@ -206,4 +220,15 @@ void AABBTree::balance(std::unique_ptr<Node> &node)
         rotateLeft(node);
     else if (factor < -1)
         rotateRight(node);
+}
+
+std::unique_ptr<AABBTree::Node> AABBTree::clone(const Node &node)
+{
+    auto newNode = std::make_unique<Node>(Node{node.bounds, nullptr, nullptr, node.height});
+    if (!node.isLeaf()) {
+        newNode->left = clone(*node.left);
+        newNode->right = clone(*node.right);
+    }
+    
+    return newNode;
 }

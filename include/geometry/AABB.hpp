@@ -32,6 +32,13 @@ class AABBTree {
         bool hasCollision(const AABB& bounds, SearchStats* stats = nullptr) const;
         int height() const;
         double averageLeafDepth() const;
+        
+        AABBTree() = default;
+        AABBTree(const AABBTree& other);
+
+        AABBTree& operator=(const AABBTree& other);
+        AABBTree(AABBTree&& other) noexcept = default;
+        AABBTree& operator=(AABBTree&& other) noexcept = default;
 
     private:
         struct Node {
@@ -55,4 +62,5 @@ class AABBTree {
         static void rotateLeft(std::unique_ptr<Node>& node);
         static void rotateRight(std::unique_ptr<Node>& node);
         static void balance(std::unique_ptr<Node>& node);
+        static std::unique_ptr<Node> clone(const Node& node);
 };

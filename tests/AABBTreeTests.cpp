@@ -190,3 +190,209 @@ TEST(AABBTreeTests, BalancedTree)
 
     EXPECT_LE(tree.height(), 9);
 }
+
+TEST(AABBTreeTests, CopyConstructorEmptyTree)
+{
+    AABBTree original;
+    AABBTree copy(original);
+
+    EXPECT_EQ(copy.height(), -1);
+    EXPECT_FALSE(copy.hasCollision(AABB{{0, 0, 0}, {2, 2, 2}}));
+}
+
+TEST(AABBTreeTests, CopyConstructorPreservesTree)
+{
+    AABBTree original;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+    const AABB box3{{8, 0, 0}, {10, 2, 2}};
+    const AABB emptySpace{{2, 0, 0}, {4, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+    original.insert(box3);
+
+    AABBTree copy(original);
+
+    EXPECT_EQ(copy.height(), original.height());
+    EXPECT_DOUBLE_EQ(copy.averageLeafDepth(), original.averageLeafDepth());
+
+    EXPECT_TRUE(copy.hasCollision(box1));
+    EXPECT_TRUE(copy.hasCollision(box2));
+    EXPECT_TRUE(copy.hasCollision(box3));
+    EXPECT_FALSE(copy.hasCollision(emptySpace));
+}
+
+TEST(AABBTreeTests, CopyConstructorIndependence)
+{
+    AABBTree original;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+    const AABB box3{{8, 0, 0}, {10, 2, 2}};
+    const AABB box4{{12, 0, 0}, {14, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+
+    AABBTree copy(original);
+
+    copy.insert(box3);
+    original.insert(box4);
+
+    EXPECT_TRUE(original.hasCollision(box1));
+    EXPECT_TRUE(original.hasCollision(box2));
+    EXPECT_FALSE(original.hasCollision(box3));
+    EXPECT_TRUE(original.hasCollision(box4));
+
+    EXPECT_TRUE(copy.hasCollision(box1));
+    EXPECT_TRUE(copy.hasCollision(box2));
+    EXPECT_TRUE(copy.hasCollision(box3));
+    EXPECT_FALSE(copy.hasCollision(box4));
+}
+
+TEST(AABBTreeTests, CopyAssignmentReplacesTree)
+{
+    AABBTree original;
+    AABBTree copy;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+    const AABB box3{{8, 0, 0}, {10, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+    copy.insert(box3);
+
+    copy = original;
+
+    EXPECT_EQ(copy.height(), original.height());
+    EXPECT_DOUBLE_EQ(copy.averageLeafDepth(), original.averageLeafDepth());
+
+    EXPECT_TRUE(copy.hasCollision(box1));
+    EXPECT_TRUE(copy.hasCollision(box2));
+    EXPECT_FALSE(copy.hasCollision(box3));
+}
+
+TEST(AABBTreeTests, CopyAssignmentIndependence)
+{
+    AABBTree original;
+    AABBTree copy;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+    const AABB box3{{8, 0, 0}, {10, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+
+    copy = original;
+    copy.insert(box3);
+
+    EXPECT_FALSE(original.hasCollision(box3));
+    EXPECT_TRUE(copy.hasCollision(box3));
+
+    EXPECT_TRUE(original.hasCollision(box1));
+    EXPECT_TRUE(copy.hasCollision(box1));
+    EXPECT_TRUE(original.hasCollision(box2));
+    EXPECT_TRUE(copy.hasCollision(box2));
+}
+
+TEST(AABBTreeTests, CopyAssignmentEmptyTree)
+{
+    AABBTree original;
+    AABBTree copy;
+
+    const AABB box{{0, 0, 0}, {2, 2, 2}};
+
+    copy.insert(box);
+    copy = original;
+
+    EXPECT_EQ(copy.height(), -1);
+    EXPECT_FALSE(copy.hasCollision(box));
+}
+
+TEST(AABBTreeTests, CopySelfAssignment)
+{
+    AABBTree tree;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+
+    tree.insert(box1);
+    tree.insert(box2);
+
+    const int height = tree.height();
+    const double averageDepth = tree.averageLeafDepth();
+
+    tree = tree;
+
+    EXPECT_EQ(tree.height(), height);
+    EXPECT_DOUBLE_EQ(tree.averageLeafDepth(), averageDepth);
+
+    EXPECT_TRUE(tree.hasCollision(box1));
+    EXPECT_TRUE(tree.hasCollision(box2));
+}
+
+TEST(AABBTreeTests, MoveConstructor)
+{
+    AABBTree original;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+
+    const int height = original.height();
+    const double averageDepth = original.averageLeafDepth();
+
+    AABBTree moved(std::move(original));
+
+    EXPECT_EQ(moved.height(), height);
+    EXPECT_DOUBLE_EQ(moved.averageLeafDepth(), averageDepth);
+
+    EXPECT_TRUE(moved.hasCollision(box1));
+    EXPECT_TRUE(moved.hasCollision(box2));
+
+    EXPECT_EQ(original.height(), -1);
+    EXPECT_FALSE(original.hasCollision(box1));
+    EXPECT_FALSE(original.hasCollision(box2));
+}
+
+TEST(AABBTreeTests, MoveAssignment)
+{
+    AABBTree original;
+    AABBTree moved;
+
+    const AABB box1{{0, 0, 0}, {2, 2, 2}};
+    const AABB box2{{4, 0, 0}, {6, 2, 2}};
+    const AABB box3{{8, 0, 0}, {10, 2, 2}};
+
+    original.insert(box1);
+    original.insert(box2);
+    moved.insert(box3);
+
+    const int height = original.height();
+    const double averageDepth = original.averageLeafDepth();
+
+    moved = std::move(original);
+
+    EXPECT_EQ(moved.height(), height);
+    EXPECT_DOUBLE_EQ(moved.averageLeafDepth(), averageDepth);
+
+    EXPECT_TRUE(moved.hasCollision(box1));
+    EXPECT_TRUE(moved.hasCollision(box2));
+    EXPECT_FALSE(moved.hasCollision(box3));
+
+    EXPECT_EQ(original.height(), -1);
+    EXPECT_FALSE(original.hasCollision(box1));
+    EXPECT_FALSE(original.hasCollision(box2));
+
+    // Check that the moved-from tree can be reused.
+    original.insert(box3);
+
+    EXPECT_TRUE(original.hasCollision(box3));
+    EXPECT_FALSE(moved.hasCollision(box3));
+}

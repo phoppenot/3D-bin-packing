@@ -13,9 +13,6 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
 
     std::vector<Box> boxes = instance.boxes;
 
-    // Sorting the boxes by decreasing sizes
-    std::sort(boxes.begin(), boxes.end(), [](const Box& a, const Box& b){return a.width * a.depth * a.height > b.width * b.depth * b.height;});
-
     bool placed;
     for (const auto& box : boxes) {
         // performance check
