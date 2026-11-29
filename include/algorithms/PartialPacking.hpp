@@ -18,4 +18,18 @@ struct PartialPacking {
     AABBTree tree;
 };
 
+template<typename Callback>
+void forEachCandidate(const Box& box, const PartialPacking& partial, const Container& container, Callback&& callback, SearchStats* stats = nullptr)
+{
+    // Enumerate all feasible combinations of orientations and extreme points.
+    for (const auto& oriented_box : orientations(box)) {
+        for (const auto& point : partial.extremePoints) {
+            const Placement candidate = Placement{oriented_box, point};
+
+            if (canPlace(candidate, container, partial.tree, stats))
+                callback(candidate);
+        }
+    }
+}
+
 void applyPlacement(PartialPacking& partial, const Placement& placement, const Container& container, ExtremePointStrategy strategy);

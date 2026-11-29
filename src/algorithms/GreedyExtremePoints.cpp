@@ -30,24 +30,18 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
         std::optional<Placement> bestCandidate;
         double bestScore = std::numeric_limits<double>::infinity();
 
-        // going through all the orientations and all the extreme points
-        // to find the best combination (lowest score)
-        for (const auto& oriented_box : orientations(box)) {
-            for (size_t i = 0; i < partial.extremePoints.size(); ++i) {
-                const Position point = partial.extremePoints[i];
-                const Placement candidate = Placement{oriented_box, point};
+        forEachCandidate(box, partial, instance.container,
+            [&](const Placement& candidate) {
+                const double score = scoreFunction(candidate, state);
 
-                // testing if can be placed
-                if (canPlace(candidate, instance.container, partial.tree, stats)) {
-                    // compute score
-                    double score = scoreFunction(candidate, state);
-                    if (score < bestScore) {
-                        bestScore = score;
-                        bestCandidate = candidate;
-                    }
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestCandidate = candidate;
                 }
-            }
-        }
+            },
+            stats
+        );
+
         // checking if a candidate has been selected
         if (bestCandidate)
             applyPlacement(partial, *bestCandidate, instance.container, strategy);
