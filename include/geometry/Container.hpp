@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geometry/Box.hpp"
+#include "geometry/AABB.hpp"
 
 struct Container {
     double width;
@@ -15,3 +16,5 @@ bool isInsideContainer(
 
 // Returns true if the new placement is consistent with the container and the already made placements
 bool canPlace(const Placement& placement, const Container& container, const std::vector<Placement>& placements);
+
+bool canPlace(const Placement& candidate, const Container& container, const AABBTree& tree);

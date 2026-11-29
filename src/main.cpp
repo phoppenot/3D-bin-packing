@@ -68,7 +68,7 @@ void compareAlgorithms(const Instance& instance) {
     for (auto [name, score] : strategies) {
         SearchStats stats;
         double runtime = measureRuntime([&]() {
-            packing = greedyExtremePoints(instance, score, ExtremePointStrategy::Adjacent, &stats);
+            packing = greedyExtremePoints(instance, score, ExtremePointStrategy::Combined, &stats);
         });
         std::cout << std::left  << std::setw(30) << name
           << std::right << std::fixed << std::setprecision(2)

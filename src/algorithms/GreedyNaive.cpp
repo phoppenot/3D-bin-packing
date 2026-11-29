@@ -6,7 +6,8 @@
 
 std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
 {
-    std::vector<Placement> placements;
+    std::vector<Placement> packing;
+    AABBTree tree;
     std::vector<Position> extremePoints = {{0, 0, 0}};
 
     std::vector<Box> boxes = instance.boxes;
@@ -32,9 +33,11 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
                 if (stats != nullptr)
                     stats->recordCanPlaceCall();
                 
-                if (canPlace(candidate, instance.container, placements)) {
+                if (canPlace(candidate, instance.container, tree)) {
                     // place the box in the container
-                    placements.push_back(candidate);
+                    packing.push_back(candidate);
+                    // and in the tree
+                    tree.insert(toAABB(candidate));
                     placed = true;
 
                     // remove the extreme point from the list
@@ -57,7 +60,7 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
                             continue;
                         
                         // Check whether the point is already occupied
-                        if (std::any_of(placements.begin(), placements.end(),
+                        if (std::any_of(packing.begin(), packing.end(),
                             [&point](const Placement& placement) {return isInside(point, placement);}))
                             continue;
 
@@ -71,5 +74,5 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
         }
     }
 
-    return placements;
+    return packing;
 }

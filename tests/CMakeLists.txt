@@ -10,6 +10,8 @@ FetchContent_MakeAvailable(googletest)
 add_executable(tests
     GeometryTests.cpp
     InstanceReaderTests.cpp
+    AABBTests.cpp
+    AABBTreeTests.cpp
 )
 
 target_link_libraries(tests

@@ -1,0 +1,25 @@
+# Total Lost Samples: 0
+#
+# Samples: 18K of event 'cpu-clock'
+# Event count (approx.): 4515500000
+#
+# Overhead  Command         Shared Object         Symbol                                                                                                                                                                             >
+# ........  ..............  ....................  ...................................................................................................................................................................................>
+#
+    88.86%  packing_solver  packing_solver        [.] intersects(Placement const&, Placement const&)
+    10.01%  packing_solver  packing_solver        [.] canPlace(Placement const&, Container const&, std::vector<Placement, std::allocator<Placement> > const&)
+     0.53%  packing_solver  packing_solver        [.] greedyExtremePoints(Instance const&, std::function<double (Placement const&, PackingState const&)> const&, ExtremePointStrategy, SearchStats*)
+     0.36%  packing_solver  packing_solver        [.] void std::__introsort_loop<__gnu_cxx::__normal_iterator<Position*, std::vector<Position, std::allocator<Position> > >, long, __gnu_cxx::__ops::_Iter_comp_iter<(anonymous names>
+     0.18%  packing_solver  packing_solver        [.] isInside(Position const&, Placement const&)
+     0.01%  packing_solver  packing_solver        [.] nlohmann::json_abi_v3_11_3::detail::lexer<nlohmann::json_abi_v3_11_3::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator>
+     0.01%  packing_solver  ld-linux-x86-64.so.2  [.] _dl_relocate_object_no_relro
+     0.01%  packing_solver  libc.so.6             [.] _int_malloc
+     0.01%  packing_solver  libstdc++.so.6.0.35   [.] std::ios_base::Init::~Init()
+     0.01%  packing_solver  packing_solver        [.] nlohmann::json_abi_v3_11_3::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, bool, long, unsigned long, doubl>
+     0.01%  packing_solver  packing_solver        [.] nlohmann::json_abi_v3_11_3::detail::lexer<nlohmann::json_abi_v3_11_3::basic_json<std::map, std::vector, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator>
+     0.01%  packing_solver  packing_solver        [.] std::_Function_handler<double (Placement const&, PackingState const&), double (*)(Placement const&, PackingState const&)>::_M_invoke(std::_Any_data const&, Placement const&, P>
+     0.01%  packing_solver  [unknown]             [k] 0xffffffff9e007353
+     0.01%  packing_solver  [unknown]             [k] 0xffffffff9e0c0ab2
+     0.01%  packing_solver  [unknown]             [k] 0xffffffff9ef0d089
+
+

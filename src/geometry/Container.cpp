@@ -21,3 +21,8 @@ bool canPlace(const Placement& placement, const Container& container, const std:
     }
     return true;
 }
+
+bool canPlace(const Placement& candidate, const Container& container, const AABBTree& tree)
+{
+    return isInsideContainer(candidate, container) && !tree.hasCollision(toAABB(candidate));
+}

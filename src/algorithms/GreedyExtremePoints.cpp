@@ -221,6 +221,7 @@ namespace {
 std::vector<Placement> greedyExtremePoints(const Instance &instance, const ScoreFunction &scoreFunction, ExtremePointStrategy strategy, SearchStats* stats)
 {
     std::vector<Placement> packing;
+    AABBTree tree;
     std::vector<Position> extremePoints = {{0, 0, 0}};
 
     std::vector<Box> boxes = instance.boxes;
@@ -254,7 +255,7 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
                     stats->recordCanPlaceCall();
 
                 // testing if can be placed
-                if (canPlace(candidate, instance.container, packing)) {
+                if (canPlace(candidate, instance.container, tree)) {
                     // compute score
                     double score = scoreFunction(candidate, state);
                     if (score < bestScore) {
@@ -274,6 +275,8 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
 
             // place the box in the container
             packing.push_back(*bestCandidate);
+            // and in the tree
+            tree.insert(toAABB(*bestCandidate));
         }
     }
 

@@ -25,6 +25,7 @@ target_compile_options(project_warnings
 add_library(packing_core STATIC
     src/geometry/Box.cpp
     src/geometry/Container.cpp
+    src/geometry/AABB.cpp
     src/algorithms/GreedyNaive.cpp
     src/algorithms/GreedyExtremePoints.cpp
     src/evaluations/Metrics.cpp

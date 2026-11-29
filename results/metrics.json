@@ -3,7 +3,7 @@
     "max_extreme_points": 1900,
     "packed_boxes": 787,
     "placement_attempts": 7305236,
-    "runtime_ms": 4472.88769,
+    "runtime_ms": 859.227707,
     "unpacked_boxes": 213,
     "valid": true,
     "volume_utilization": 0.8978480600306167
