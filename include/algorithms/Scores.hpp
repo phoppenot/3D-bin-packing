@@ -21,3 +21,14 @@ namespace scores {
     double closestToOrigin(const Placement& candidate, const PackingState& state);
     double smallestBoundingBox(const Placement& candidate, const PackingState& state);
 }
+
+using GeometricScoreFunction = std::function<double(const Placement&, const PackingState&, double)>;
+
+namespace geometricScores {
+    double boundingBoxVolume(const Placement& placement, const PackingState& state, double parentScore);
+    double boundingBoxSurface(const Placement& placement, const PackingState& state, double parentScore);
+    double maxHeight(const Placement& placement, const PackingState& state, double parentScore);
+    double weightedTop(const Placement& placement, const PackingState& state, double parentScore);
+    double weightedCenterHeight(const Placement& placement, const PackingState& state, double parentScore);
+    double weightedDistanceToOrigin(const Placement& placement, const PackingState& state, double parentScore);
+}

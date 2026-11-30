@@ -2,11 +2,6 @@
 #include "geometry/AABB.hpp"
 #include "evaluations/Metrics.hpp"
 
-double volume(const Container &container)
-{
-    return container.width * container.depth * container.height;
-}
-
 bool isInsideContainer(const Placement &placement, const Container &container)
 {
     OrientedBox box = placement.orientedBox;

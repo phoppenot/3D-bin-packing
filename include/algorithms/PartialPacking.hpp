@@ -17,6 +17,7 @@ struct PartialPacking {
     Container boundingBox = {0, 0, 0};
     AABBTree tree;
     double packedVolume = 0.0;
+    double geometricScore = 0.0;
 };
 
 template<typename Callback>

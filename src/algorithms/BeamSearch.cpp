@@ -9,7 +9,7 @@ namespace {
         std::size_t parentIndex;
         std::optional<Placement> placement;
         double packedVolume;
-        double boundingBoxVolume;
+        double geometricScore;
     };
 
     bool isBetter(const Extension& a, const Extension& b)
@@ -17,7 +17,7 @@ namespace {
         if (a.packedVolume != b.packedVolume)
             return a.packedVolume > b.packedVolume;
 
-        return a.boundingBoxVolume < b.boundingBoxVolume;
+        return a.geometricScore < b.geometricScore;
     }
 
     void considerExtension(std::priority_queue<Extension, std::vector<Extension>, decltype(&isBetter)> &extensions, const Extension& candidate, std::size_t beamWidth)
@@ -37,18 +37,21 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const GeometricScoreFunction& scoreFunction)
     {
         if (!placement)
-            return Extension{parentIndex, placement, parent.packedVolume, volume(parent.boundingBox)};
+            return Extension{parentIndex, placement, parent.packedVolume, parent.geometricScore};
         
+        PackingState packingState{container, parent.placements, parent.boundingBox};
+
         const double newPackedVolume = parent.packedVolume + volume(placement->orientedBox);
-        const double newBoundingBoxVolume = volume(expandedBoundingBox(parent.boundingBox, *placement));
-        return Extension{parentIndex, placement, newPackedVolume, newBoundingBoxVolume};
+        const double newGeometricScore = scoreFunction(*placement, packingState, parent.geometricScore);
+
+        return Extension{parentIndex, placement, newPackedVolume, newGeometricScore};
     }
 }
 
-std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, SearchStats *stats)
+std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const GeometricScoreFunction& scoreFunction, SearchStats *stats)
 {
     if (beamWidth == 0)
         throw std::invalid_argument("Beam width must be strictly positive.");
@@ -72,7 +75,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             forEachCandidate(box, parent, instance.container,
                 [&](const Placement& candidate) {
                     foundCandidate = true;
-                    Extension candidateExtension = makeExtension(i, parent, candidate);
+                    Extension candidateExtension = makeExtension(i, parent, candidate, instance.container, scoreFunction);
                     considerExtension(extensions, candidateExtension, beamWidth);
                 },
                 stats
@@ -80,7 +83,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
             // if no box can be placed
             if (!foundCandidate) {
-                Extension candidateExtension = makeExtension(i, parent, std::nullopt);
+                Extension candidateExtension = makeExtension(i, parent, std::nullopt, instance.container, scoreFunction);
                 considerExtension(extensions, candidateExtension, beamWidth);
             }
         }
@@ -104,6 +107,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             PartialPacking& parent = beam[selectedExtension.parentIndex];
             // reuse the parent if selectedExtension is the last child
             PartialPacking child = (--remainingChildren[selectedExtension.parentIndex] == 0) ? std::move(parent) : parent;
+            child.geometricScore = selectedExtension.geometricScore;
 
             // update the packign if a box was added
             if (selectedExtension.placement) {

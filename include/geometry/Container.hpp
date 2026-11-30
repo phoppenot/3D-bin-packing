@@ -11,7 +11,17 @@ struct Container {
     double height;
 };
 
-double volume(const Container& container);
+inline double volume(const Container &container)
+{
+    return container.width * container.depth * container.height;
+}
+
+inline double surfaceArea(const Container& container)
+{
+    return 2.0 * (container.width * container.depth
+                + container.width * container.height
+                + container.depth * container.height);
+}
 
 bool isInsideContainer(const Placement& placement, const Container& container);
 
