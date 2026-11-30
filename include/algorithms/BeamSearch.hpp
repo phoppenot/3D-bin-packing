@@ -6,4 +6,4 @@
 #include "algorithms/PartialPacking.hpp"
 #include "algorithms/Scores.hpp"
 
-std::vector<Placement> beamSearch(const Instance& instance, std::size_t beamWidth, ExtremePointStrategy strategy, const GeometricScoreFunction& scoreFunction, SearchStats* stats = nullptr);
+std::vector<Placement> beamSearch(const Instance& instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, SearchStats* stats = nullptr);

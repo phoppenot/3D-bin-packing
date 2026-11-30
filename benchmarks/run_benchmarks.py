@@ -20,13 +20,6 @@ FAMILIES = [
     "perfect",
 ]
 
-ALGORITHMS = [
-    "lowestPosition",
-    "lowestTop",
-    "closestToOrigin",
-    "smallestBoundingBox",
-]
-
 STRATEGIES = [
     "Adjacent",
     "Projected",
@@ -37,6 +30,7 @@ GEOMETRIC_SCORES = [
     "boundingBoxVolume",
     "boundingBoxSurface",
     "maxHeight",
+    "weightedBottom",
     "weightedTop",
     "weightedCenterHeight",
     "weightedDistanceToOrigin",
@@ -74,7 +68,7 @@ def run_solver(instance, algorithm, strategy, beam_width, geometric_score, outpu
         str(SOLVER),
         "benchmark",
         str(instance),
-        algorithm,
+        geometric_score if algorithm == "greedyExtremePoints" else algorithm,
         str(output),
     ]
 
@@ -124,11 +118,11 @@ def main():
     )
 
     parser.add_argument(
-        "--geometric-scores",
+        "--geometric-scores", "--scores",
         nargs="+",
         choices=GEOMETRIC_SCORES,
         default=GEOMETRIC_SCORES,
-        help="Geometric scores to test for beam search (all by default).",
+        help="Geometric scores to test for greedy extreme points and beam search (all by default).",
     )
 
     parser.add_argument(
@@ -146,8 +140,8 @@ def main():
     configurations = [("greedyNaive", None, 0, "-")]
 
     configurations.extend(
-        (algorithm, strategy, 0, "-")
-        for algorithm in ALGORITHMS
+        ("greedyExtremePoints", strategy, 0, geometric_score)
+        for geometric_score in args.geometric_scores
         for strategy in args.strategies
     )
 
@@ -179,7 +173,8 @@ def main():
                             print(
                                 f"{instance.stem}: "
                                 f"{algorithm} {strategy or ''}"
-                                f"{' ' + str(beam_width) + ' ' + geometric_score if beam_width else ''}",
+                                f"{' ' + str(beam_width) if beam_width else ''}"
+                                f"{' ' + geometric_score if geometric_score != '-' else ''}",
                                 flush=True,
                             )
 

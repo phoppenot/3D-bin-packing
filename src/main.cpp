@@ -62,20 +62,14 @@ void printMetrics(const std::string& algorithmName, const PackingMetrics& metric
                 << '\n';
 }
 
-static const std::unordered_map<std::string, ScoreFunction> algorithms = {
-    {"lowestPosition", scores::lowestPosition},
-    {"lowestTop", scores::lowestTop},
-    {"closestToOrigin", scores::closestToOrigin},
-    {"smallestBoundingBox", scores::smallestBoundingBox}
-};
-
-static const std::unordered_map<std::string, GeometricScoreFunction> geometricScoreFunctions = {
-    {"boundingBoxVolume", geometricScores::boundingBoxVolume},
-    {"boundingBoxSurface", geometricScores::boundingBoxSurface},
-    {"maxHeight", geometricScores::maxHeight},
-    {"weightedTop", geometricScores::weightedTop},
-    {"weightedCenterHeight", geometricScores::weightedCenterHeight},
-    {"weightedDistanceToOrigin", geometricScores::weightedDistanceToOrigin}
+static const std::unordered_map<std::string, ScoreFunction> scoreFunctions = {
+    {"boundingBoxVolume", scores::boundingBoxVolume},
+    {"boundingBoxSurface", scores::boundingBoxSurface},
+    {"maxHeight", scores::maxHeight},
+    {"weightedTop", scores::weightedTop},
+    {"weightedCenterHeight", scores::weightedCenterHeight},
+    {"weightedDistanceToOrigin", scores::weightedDistanceToOrigin},
+    {"weightedBottom", scores::weightedBottom}
 };
 
 static const std::unordered_map<std::string, ExtremePointStrategy> strategies = {
@@ -86,13 +80,6 @@ static const std::unordered_map<std::string, ExtremePointStrategy> strategies = 
 
 
 void compareAlgorithms(const Instance& instance) {
-    const std::vector<std::pair<std::string, ScoreFunction>> strategies = {
-        {"lowestPosition", scores::lowestPosition},
-        {"lowestTop", scores::lowestTop},
-        {"closestToOrigin", scores::closestToOrigin},
-        {"smallestBoundingBox", scores::smallestBoundingBox}
-    };
-
     printMetricsHeader();
 
     std::vector<Placement> packing;
@@ -106,7 +93,7 @@ void compareAlgorithms(const Instance& instance) {
     const PackingMetrics metricsGreedyNaive = computeMetrics(instance, packing, runtime, stats);
     printMetrics("greedyNaive", metricsGreedyNaive);
 
-    for (auto [name, score] : strategies) {
+    for (auto [name, score] : scoreFunctions) {
         SearchStats stats;
         double runtime = measureRuntime([&]() {
             packing = greedyExtremePoints(instance, score, ExtremePointStrategy::Combined, &stats);
@@ -118,7 +105,7 @@ void compareAlgorithms(const Instance& instance) {
 
     std::array<std::size_t, 4> beamWidths = {1, 2, 5, 10};
     for (auto beamWidth : beamWidths) {
-        for (auto [name, score] : geometricScoreFunctions) {
+        for (auto [name, score] : scoreFunctions) {
             SearchStats stats;
             double runtime = measureRuntime([&]() {
                 packing = beamSearch(instance, beamWidth, ExtremePointStrategy::Combined, score, &stats);
@@ -192,7 +179,7 @@ int main(int argc, char* argv[]) {
                 if (argc != 4)
                     throw std::invalid_argument("greedyExtremePoints takes no additional arguments; use a score name to select a strategy.");
 
-                packing = greedyExtremePoints(instance, scores::lowestTop, ExtremePointStrategy::Combined);
+                packing = greedyExtremePoints(instance, scores::weightedTop, ExtremePointStrategy::Combined);
             }
             else if (algorithmName == "beamSearch") {
                 if (argc != 7)
@@ -201,16 +188,16 @@ int main(int argc, char* argv[]) {
                 const std::string strategy = argv[4];
                 const auto epStrategy = strategies.at(strategy);
                 const std::size_t beamWidth = parseBeamWidth(argv[5]);
-                const auto& scoreFunction = geometricScoreFunctions.at(argv[6]);
+                const auto& scoreFunction = scoreFunctions.at(argv[6]);
 
                 packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction);
             }
-            else if (algorithms.find(algorithmName) != algorithms.end()) {
+            else if (scoreFunctions.find(algorithmName) != scoreFunctions.end()) {
                 if (argc != 5)
                     throw std::invalid_argument(algorithmName + " requires a strategy.");
 
                 const std::string strategy = argv[4];
-                const auto& scoreFunction = algorithms.at(algorithmName);
+                const auto& scoreFunction = scoreFunctions.at(algorithmName);
                 const auto epStrategy = strategies.at(strategy);
 
                 packing = greedyExtremePoints(instance, scoreFunction, epStrategy);
@@ -260,19 +247,19 @@ int main(int argc, char* argv[]) {
                 const std::string strategy = argv[5];
                 const auto epStrategy = strategies.at(strategy);
                 const std::size_t beamWidth = parseBeamWidth(argv[6]);
-                const auto& scoreFunction = geometricScoreFunctions.at(argv[7]);
+                const auto& scoreFunction = scoreFunctions.at(argv[7]);
 
                 runtime = measureRuntime([&]() {
                     packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction, &stats);
                 });
             }
-            else if (algorithms.find(algorithmName) != algorithms.end()) {
+            else if (scoreFunctions.find(algorithmName) != scoreFunctions.end()) {
                 if (argc != 6)
                     throw std::invalid_argument(algorithmName + " requires a strategy.");
 
                 const std::string strategy = argv[5];
 
-                const auto& scoreFunction = algorithms.at(algorithmName);
+                const auto& scoreFunction = scoreFunctions.at(algorithmName);
                 const auto epStrategy = strategies.at(strategy);
 
                 runtime = measureRuntime([&]() {

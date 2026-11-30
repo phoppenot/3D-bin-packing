@@ -25,7 +25,7 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
 
         forEachCandidate(box, partial, instance.container,
             [&](const Placement& candidate) {
-                const double score = scoreFunction(candidate, state);
+                const double score = scoreFunction(candidate, state, partial.geometricScore);
 
                 if (score < bestScore) {
                     bestScore = score;
@@ -36,8 +36,10 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
         );
 
         // checking if a candidate has been selected
-        if (bestCandidate)
+        if (bestCandidate) {
             applyPlacement(partial, *bestCandidate, instance.container, strategy);
+            partial.geometricScore = bestScore;
+        }
     }
 
     if (stats != nullptr) {

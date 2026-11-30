@@ -11,16 +11,35 @@ args = parser.parse_args()
 
 df = pd.read_csv(args.input)
 
-# Older benchmark files contain only greedy algorithms.
+# Earlier benchmarks stored the greedy score name in the algorithm column.
+# Map the historical names to the corresponding unified geometric scores.
+LEGACY_GREEDY_SCORES = {
+    "lowestPosition": "weightedBottom",
+    "lowestTop": "weightedTop",
+    "closestToOrigin": "weightedDistanceToOrigin",
+    "smallestBoundingBox": "boundingBoxVolume",
+}
+GEOMETRIC_SCORES = [
+    "boundingBoxVolume", "boundingBoxSurface", "maxHeight", "weightedBottom",
+    "weightedTop", "weightedCenterHeight", "weightedDistanceToOrigin",
+]
+
 if "beam_width" not in df.columns:
     df["beam_width"] = 0
 
-# Earlier beam search benchmarks used boundingBoxVolume exclusively.
 if "geometric_score" not in df.columns:
     df["geometric_score"] = "-"
+    # The first beam-search implementation used only boundingBoxVolume.
     df.loc[df["algorithm"] == "beamSearch", "geometric_score"] = "boundingBoxVolume"
 else:
     df["geometric_score"] = df["geometric_score"].fillna("-")
+
+# Also accept CSVs where the new score name is stored as the algorithm name.
+score_names = {score: score for score in GEOMETRIC_SCORES}
+score_names.update(LEGACY_GREEDY_SCORES)
+legacy_greedy = df["algorithm"].isin(score_names)
+df.loc[legacy_greedy, "geometric_score"] = df.loc[legacy_greedy, "algorithm"].map(score_names)
+df.loc[legacy_greedy, "algorithm"] = "greedyExtremePoints"
 
 # Pre-AABB benchmark files do not contain tree metrics.
 for column in (

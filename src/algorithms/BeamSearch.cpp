@@ -37,7 +37,7 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const GeometricScoreFunction& scoreFunction)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction)
     {
         if (!placement)
             return Extension{parentIndex, placement, parent.packedVolume, parent.geometricScore};
@@ -51,7 +51,7 @@ namespace {
     }
 }
 
-std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const GeometricScoreFunction& scoreFunction, SearchStats *stats)
+std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, SearchStats *stats)
 {
     if (beamWidth == 0)
         throw std::invalid_argument("Beam width must be strictly positive.");
