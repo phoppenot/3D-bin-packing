@@ -1,13 +1,22 @@
+import argparse
 import pandas as pd
 from pathlib import Path
 
 
 RESULTS_FILE = Path(__file__).resolve().parent / "results.csv"
 
-df = pd.read_csv(RESULTS_FILE)
+parser = argparse.ArgumentParser()
+parser.add_argument("--input", type=Path, default=RESULTS_FILE)
+args = parser.parse_args()
+
+df = pd.read_csv(args.input)
+
+# Older benchmark files contain only greedy algorithms.
+if "beam_width" not in df.columns:
+    df["beam_width"] = 0
 
 summary = df.groupby(
-    ["family", "size", "algorithm", "strategy"]
+    ["family", "size", "algorithm", "strategy", "beam_width"]
 ).agg(
     mean_utilization=("volume_utilization", "mean"),
     std_utilization=("volume_utilization", "std"),

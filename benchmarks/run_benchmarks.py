@@ -42,6 +42,7 @@ FIELDS = [
     "seed",
     "algorithm",
     "strategy",
+    "beam_width",
     "runtime_ms",
     "packed_boxes",
     "unpacked_boxes",
@@ -58,7 +59,7 @@ FIELDS = [
 ]
 
 
-def run_solver(instance, algorithm, strategy, output):
+def run_solver(instance, algorithm, strategy, beam_width, output):
     command = [
         str(SOLVER),
         "benchmark",
@@ -69,6 +70,9 @@ def run_solver(instance, algorithm, strategy, output):
 
     if strategy is not None:
         command.append(strategy)
+
+    if algorithm == "beamSearch":
+        command.append(str(beam_width))
 
     subprocess.run(command, check=True)
 
@@ -94,20 +98,51 @@ def main():
         default=SIZES,
     )
 
+    parser.add_argument(
+        "--strategies",
+        nargs="+",
+        choices=STRATEGIES,
+        default=STRATEGIES,
+    )
+
+    parser.add_argument(
+        "--beam-widths",
+        nargs="+",
+        type=int,
+        default=[],
+        help="Beam search widths to test (no beam search by default).",
+    )
+
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=RESULTS_FILE,
+        help="Output CSV file (overwritten if it already exists).",
+    )
+
     args = parser.parse_args()
 
-    configurations = [("greedyNaive", None)]
+    if any(width <= 0 for width in args.beam_widths):
+        parser.error("--beam-widths must contain strictly positive integers.")
+
+    configurations = [("greedyNaive", None, 0)]
 
     configurations.extend(
-        (algorithm, strategy)
+        (algorithm, strategy, 0)
         for algorithm in ALGORITHMS
-        for strategy in STRATEGIES
+        for strategy in args.strategies
+    )
+
+    configurations.extend(
+        ("beamSearch", strategy, beam_width)
+        for strategy in args.strategies
+        for beam_width in args.beam_widths
     )
 
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "metrics.json"
 
-        with RESULTS_FILE.open("w", newline="") as file:
+        with args.output.open("w", newline="") as file:
             writer = csv.DictWriter(file, fieldnames=FIELDS)
             writer.writeheader()
 
@@ -121,10 +156,11 @@ def main():
                             / f"{family}_{size}_{seed}.json"
                         )
 
-                        for algorithm, strategy in configurations:
+                        for algorithm, strategy, beam_width in configurations:
                             print(
                                 f"{instance.stem}: "
-                                f"{algorithm} {strategy or ''}",
+                                f"{algorithm} {strategy or ''}"
+                                f"{' ' + str(beam_width) if beam_width else ''}",
                                 flush=True,
                             )
 
@@ -132,6 +168,7 @@ def main():
                                 instance,
                                 algorithm,
                                 strategy,
+                                beam_width,
                                 output,
                             )
 
@@ -142,6 +179,7 @@ def main():
                                 "seed": seed,
                                 "algorithm": algorithm,
                                 "strategy": strategy or "Adjacent",
+                                "beam_width": beam_width,
                                 **metrics,
                             })
 
