@@ -63,3 +63,13 @@ bool isInside(const Position& position, const Placement& placement)
         placement.position.y <= position.y && position.y < placement.position.y + placement.orientedBox.depth &&
         placement.position.z <= position.z && position.z < placement.position.z + placement.orientedBox.height;
 }
+
+double volume(const Box &box)
+{
+    return box.width * box.depth * box.height;
+}
+
+double volume(const OrientedBox &box)
+{
+    return box.width * box.depth * box.height;
+}

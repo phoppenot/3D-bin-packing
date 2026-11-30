@@ -50,3 +50,7 @@ bool isOrientation(const Box& box, const OrientedBox& orientation);
 
 // Returns true if the position is inside the placement
 bool isInside(const Position& position, const Placement& placement);
+
+double volume(const Box& box);
+
+double volume(const OrientedBox& box);

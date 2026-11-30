@@ -2,6 +2,11 @@
 #include "geometry/AABB.hpp"
 #include "evaluations/Metrics.hpp"
 
+double volume(const Container &container)
+{
+    return container.width * container.depth * container.height;
+}
+
 bool isInsideContainer(const Placement &placement, const Container &container)
 {
     OrientedBox box = placement.orientedBox;
@@ -30,4 +35,13 @@ bool canPlace(const Placement& candidate, const Container& container, const AABB
         stats->recordCanPlaceCall();
 
     return isInsideContainer(candidate, container) && !tree.hasCollision(toAABB(candidate), stats);
+}
+
+Container expandedBoundingBox(const Container& boundingBox, const Placement& placement)
+{
+    return Container{
+        std::max(boundingBox.width, placement.position.x + placement.orientedBox.width),
+        std::max(boundingBox.depth, placement.position.y + placement.orientedBox.depth),
+        std::max(boundingBox.height, placement.position.z + placement.orientedBox.height)
+    };
 }

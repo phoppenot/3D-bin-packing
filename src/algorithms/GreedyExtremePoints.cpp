@@ -10,16 +10,9 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
 {
     PartialPacking partial;
 
-    const PackingState state{
-        instance.container,
-        partial.placements,
-        partial.boundingBox
-    };
+    const PackingState state{instance.container, partial.placements, partial.boundingBox};
 
     std::vector<Box> boxes = instance.boxes;
-
-    // Initializing packing state
-    Container boundingBox{0, 0, 0}; // packing always start in (0, 0, 0)
 
     for (const auto& box : boxes) {
         

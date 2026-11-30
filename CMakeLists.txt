@@ -28,6 +28,7 @@ add_library(packing_core STATIC
     src/geometry/AABB.cpp
     src/algorithms/GreedyNaive.cpp
     src/algorithms/GreedyExtremePoints.cpp
+    src/algorithms/BeamSearch.cpp
     src/algorithms/BoxOrdering.cpp
     src/algorithms/PartialPacking.cpp
     src/algorithms/Scores.cpp
