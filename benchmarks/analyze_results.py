@@ -15,8 +15,23 @@ df = pd.read_csv(args.input)
 if "beam_width" not in df.columns:
     df["beam_width"] = 0
 
+# Earlier beam search benchmarks used boundingBoxVolume exclusively.
+if "geometric_score" not in df.columns:
+    df["geometric_score"] = "-"
+    df.loc[df["algorithm"] == "beamSearch", "geometric_score"] = "boundingBoxVolume"
+else:
+    df["geometric_score"] = df["geometric_score"].fillna("-")
+
+# Pre-AABB benchmark files do not contain tree metrics.
+for column in (
+    "tree_height", "average_leaf_depth", "collision_queries",
+    "visited_nodes", "average_visited_nodes",
+):
+    if column not in df.columns:
+        df[column] = float("nan")
+
 summary = df.groupby(
-    ["family", "size", "algorithm", "strategy", "beam_width"]
+    ["family", "size", "algorithm", "strategy", "beam_width", "geometric_score"]
 ).agg(
     mean_utilization=("volume_utilization", "mean"),
     std_utilization=("volume_utilization", "std"),
