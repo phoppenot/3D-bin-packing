@@ -36,6 +36,12 @@ GEOMETRIC_SCORES = [
     "weightedDistanceToOrigin",
 ]
 
+EVALUATION_FUNCTIONS = [
+    "packedVolume",
+    "freeVolume",
+    "proportionalFreeVolume",
+]
+
 SIZES = [50, 200, 1000]
 
 FIELDS = [
@@ -47,6 +53,7 @@ FIELDS = [
     "strategy",
     "beam_width",
     "geometric_score",
+    "evaluation_function",
     "runtime_ms",
     "packed_boxes",
     "unpacked_boxes",
@@ -63,7 +70,7 @@ FIELDS = [
 ]
 
 
-def run_solver(instance, algorithm, strategy, beam_width, geometric_score, output):
+def run_solver(instance, algorithm, strategy, beam_width, geometric_score, evaluation_function, output):
     command = [
         str(SOLVER),
         "benchmark",
@@ -76,7 +83,7 @@ def run_solver(instance, algorithm, strategy, beam_width, geometric_score, outpu
         command.append(strategy)
 
     if algorithm == "beamSearch":
-        command.extend([str(beam_width), geometric_score])
+        command.extend([str(beam_width), geometric_score, evaluation_function])
 
     subprocess.run(command, check=True)
 
@@ -126,6 +133,14 @@ def main():
     )
 
     parser.add_argument(
+        "--evaluation-functions", "--evaluations",
+        nargs="+",
+        choices=EVALUATION_FUNCTIONS,
+        default=EVALUATION_FUNCTIONS,
+        help="Evaluation functions for beam search (all by default).",
+    )
+
+    parser.add_argument(
         "--output",
         type=Path,
         default=RESULTS_FILE,
@@ -137,19 +152,20 @@ def main():
     if any(width <= 0 for width in args.beam_widths):
         parser.error("--beam-widths must contain strictly positive integers.")
 
-    configurations = [("greedyNaive", None, 0, "-")]
+    configurations = [("greedyNaive", None, 0, "-", "-")]
 
     configurations.extend(
-        ("greedyExtremePoints", strategy, 0, geometric_score)
+        ("greedyExtremePoints", strategy, 0, geometric_score, "-")
         for geometric_score in args.geometric_scores
         for strategy in args.strategies
     )
 
     configurations.extend(
-        ("beamSearch", strategy, beam_width, geometric_score)
+        ("beamSearch", strategy, beam_width, geometric_score, evaluation_function)
         for strategy in args.strategies
         for beam_width in args.beam_widths
         for geometric_score in args.geometric_scores
+        for evaluation_function in args.evaluation_functions
     )
 
     with tempfile.TemporaryDirectory() as directory:
@@ -169,12 +185,13 @@ def main():
                             / f"{family}_{size}_{seed}.json"
                         )
 
-                        for algorithm, strategy, beam_width, geometric_score in configurations:
+                        for algorithm, strategy, beam_width, geometric_score, evaluation_function in configurations:
                             print(
                                 f"{instance.stem}: "
                                 f"{algorithm} {strategy or ''}"
                                 f"{' ' + str(beam_width) if beam_width else ''}"
-                                f"{' ' + geometric_score if geometric_score != '-' else ''}",
+                                f"{' ' + geometric_score if geometric_score != '-' else ''}"
+                                f"{' ' + evaluation_function if evaluation_function != '-' else ''}",
                                 flush=True,
                             )
 
@@ -184,6 +201,7 @@ def main():
                                 strategy,
                                 beam_width,
                                 geometric_score,
+                                evaluation_function,
                                 output,
                             )
 
@@ -196,6 +214,7 @@ def main():
                                 "strategy": strategy or "Adjacent",
                                 "beam_width": beam_width,
                                 "geometric_score": geometric_score,
+                                "evaluation_function": evaluation_function,
                                 **metrics,
                             })
 

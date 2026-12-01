@@ -11,13 +11,12 @@ namespace {
         double packedVolume;
         double geometricScore;
         double evaluationScore;
-        double remainingVolume;
     };
 
     bool isBetter(const Extension& a, const Extension& b)
     {
-        if (a.packedVolume != b.packedVolume)
-            return a.packedVolume > b.packedVolume;
+        if (a.evaluationScore != b.evaluationScore)
+            return a.evaluationScore > b.evaluationScore;
 
         return a.geometricScore < b.geometricScore;
     }
@@ -39,21 +38,29 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction)
     {
-        if (!placement)
-            return Extension{parentIndex, placement, parent.packedVolume, parent.geometricScore};
-        
-        PackingState packingState{container, parent.placements, parent.boundingBox};
+        double newPackedVolume = parent.packedVolume;
+        double newGeometricScore = parent.geometricScore;
+        Container newBoundingBox = parent.boundingBox;
 
-        const double newPackedVolume = parent.packedVolume + volume(placement->orientedBox);
-        const double newGeometricScore = scoreFunction(*placement, packingState, parent.geometricScore);
+        if (placement) {
+            const PackingState packingState{container, parent.placements, parent.boundingBox};
 
-        return Extension{parentIndex, placement, newPackedVolume, newGeometricScore};
+            newPackedVolume += volume(placement->orientedBox);
+            newGeometricScore = scoreFunction(*placement, packingState, parent.geometricScore);
+            newBoundingBox = expandedBoundingBox(parent.boundingBox, *placement);
+        }
+
+        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume};
+
+        const double evaluationScore = evaluationFunction(state);
+
+        return Extension{parentIndex, placement, newPackedVolume, newGeometricScore, evaluationScore};
     }
 }
 
-std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, SearchStats *stats)
+std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, const EvaluationFunction& evaluationFunction, SearchStats *stats)
 {
     if (beamWidth == 0)
         throw std::invalid_argument("Beam width must be strictly positive.");
@@ -91,7 +98,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             forEachCandidate(box, parent, instance.container,
                 [&](const Placement& candidate) {
                     foundCandidate = true;
-                    Extension candidateExtension = makeExtension(i, parent, candidate, instance.container, scoreFunction);
+                    Extension candidateExtension = makeExtension(i, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluationFunction);
                     considerExtension(extensions, candidateExtension, beamWidth);
                 },
                 stats
@@ -99,7 +106,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
             // if no box can be placed
             if (!foundCandidate) {
-                Extension candidateExtension = makeExtension(i, parent, std::nullopt, instance.container, scoreFunction);
+                Extension candidateExtension = makeExtension(i, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluationFunction);
                 considerExtension(extensions, candidateExtension, beamWidth);
             }
         }

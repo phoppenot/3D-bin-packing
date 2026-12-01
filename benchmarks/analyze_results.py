@@ -41,6 +41,15 @@ legacy_greedy = df["algorithm"].isin(score_names)
 df.loc[legacy_greedy, "geometric_score"] = df.loc[legacy_greedy, "algorithm"].map(score_names)
 df.loc[legacy_greedy, "algorithm"] = "greedyExtremePoints"
 
+# Historical beam-search runs used the lexicographic packed-volume criterion.
+# Greedy algorithms do not use an evaluation function.
+if "evaluation_function" not in df.columns:
+    df["evaluation_function"] = "-"
+    df.loc[df["algorithm"] == "beamSearch", "evaluation_function"] = "packedVolume"
+else:
+    df["evaluation_function"] = df["evaluation_function"].fillna("unknown")
+    df.loc[df["algorithm"] != "beamSearch", "evaluation_function"] = "-"
+
 # Pre-AABB benchmark files do not contain tree metrics.
 for column in (
     "tree_height", "average_leaf_depth", "collision_queries",
@@ -50,7 +59,7 @@ for column in (
         df[column] = float("nan")
 
 summary = df.groupby(
-    ["family", "size", "algorithm", "strategy", "beam_width", "geometric_score"]
+    ["family", "size", "algorithm", "strategy", "beam_width", "geometric_score", "evaluation_function"]
 ).agg(
     mean_utilization=("volume_utilization", "mean"),
     std_utilization=("volume_utilization", "std"),
