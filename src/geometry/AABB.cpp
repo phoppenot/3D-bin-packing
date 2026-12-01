@@ -91,9 +91,7 @@ void AABBTree::insert(std::unique_ptr<Node> &node, const AABB &bounds)
         return;
     }
 
-    if (node->isLeaf()) {
-        const AABB newBounds = merge(node->bounds, bounds);
-        
+    if (node->isLeaf()) {        
         node->left = std::make_unique<Node>(Node{node->bounds, nullptr, nullptr});
         node->right = std::make_unique<Node>(Node{bounds, nullptr, nullptr});
 

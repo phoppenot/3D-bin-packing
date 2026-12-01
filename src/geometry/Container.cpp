@@ -4,8 +4,6 @@
 
 bool isInsideContainer(const Placement &placement, const Container &container)
 {
-    OrientedBox box = placement.orientedBox;
-
     return 
         placement.position.x >= 0 && placement.position.x + placement.orientedBox.width <= container.width &&
         placement.position.y >= 0 && placement.position.y + placement.orientedBox.depth <= container.depth &&
