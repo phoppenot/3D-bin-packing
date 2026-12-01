@@ -17,7 +17,7 @@
 #include "algorithms/PartialPacking.hpp"
 #include "algorithms/Scores.hpp"
 #include "io/ResultWriter.hpp"
-#include "evaluations/Metrics.hpp"
+#include "metrics/Metrics.hpp"
 #include "Checker.hpp"
 
 

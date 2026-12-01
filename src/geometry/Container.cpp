@@ -1,6 +1,6 @@
 #include "geometry/Container.hpp"
 #include "geometry/AABB.hpp"
-#include "evaluations/Metrics.hpp"
+#include "metrics/Metrics.hpp"
 
 bool isInsideContainer(const Placement &placement, const Container &container)
 {

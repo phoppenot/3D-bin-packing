@@ -10,6 +10,8 @@ namespace {
         std::optional<Placement> placement;
         double packedVolume;
         double geometricScore;
+        double evaluationScore;
+        double remainingVolume;
     };
 
     bool isBetter(const Extension& a, const Extension& b)
@@ -56,10 +58,24 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
     if (beamWidth == 0)
         throw std::invalid_argument("Beam width must be strictly positive.");
 
+    double remainingVolume = 0.0;
+    for (Box box : instance.boxes)
+        remainingVolume += volume(box);
+
+    std::size_t numberBoxesRemaining = instance.boxes.size();
+    bool isOdd = numberBoxesRemaining % 2 == 1;
+    std::size_t medianBoxIndex = numberBoxesRemaining / 2;
+
     // First solution: empty packing
     std::vector<PartialPacking> beam(1);
 
     for (const auto& box : instance.boxes) {
+
+        remainingVolume -= volume(box);
+        --numberBoxesRemaining;
+        isOdd = !isOdd;
+        if (isOdd)
+            --medianBoxIndex;
 
         std::priority_queue<Extension, std::vector<Extension>, decltype(&isBetter)> extensions(isBetter);
 

@@ -5,7 +5,7 @@
 #include "geometry/Box.hpp"
 #include "geometry/Container.hpp"
 #include "Instance.hpp"
-#include "evaluations/Metrics.hpp"
+#include "metrics/Metrics.hpp"
 
 
 std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats = nullptr);

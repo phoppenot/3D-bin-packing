@@ -2,7 +2,7 @@
 
 #include "geometry/Box.hpp"
 #include "Instance.hpp"
-#include "evaluations/Metrics.hpp"
+#include "metrics/Metrics.hpp"
 #include "algorithms/PartialPacking.hpp"
 #include "algorithms/Scores.hpp"
 
