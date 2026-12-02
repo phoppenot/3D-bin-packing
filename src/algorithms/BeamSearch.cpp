@@ -38,7 +38,7 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction, const Box& medianBox)
     {
         double newPackedVolume = parent.packedVolume;
         double newGeometricScore = parent.geometricScore;
@@ -52,7 +52,7 @@ namespace {
             newBoundingBox = expandedBoundingBox(parent.boundingBox, *placement);
         }
 
-        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume};
+        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume, orientations(medianBox)};
 
         const double evaluationScore = evaluationFunction(state);
 
@@ -69,20 +69,18 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
     for (Box box : instance.boxes)
         remainingVolume += volume(box);
 
-    std::size_t numberBoxesRemaining = instance.boxes.size();
-    bool isOdd = numberBoxesRemaining % 2 == 1;
-    std::size_t medianBoxIndex = numberBoxesRemaining / 2;
+    std::size_t remainingCount = instance.boxes.size();
 
     // First solution: empty packing
     std::vector<PartialPacking> beam(1);
 
-    for (const auto& box : instance.boxes) {
+    for (std::size_t i = 0; i < instance.boxes.size(); ++i) {
 
-        remainingVolume -= volume(box);
-        --numberBoxesRemaining;
-        isOdd = !isOdd;
-        if (isOdd)
-            --medianBoxIndex;
+        const Box& box = instance.boxes[i];
+        --remainingCount;
+
+        const Box& medianBox = instance.boxes[i + 1 + remainingCount / 2];
+        
 
         std::priority_queue<Extension, std::vector<Extension>, decltype(&isBetter)> extensions(isBetter);
 
@@ -98,7 +96,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             forEachCandidate(box, parent, instance.container,
                 [&](const Placement& candidate) {
                     foundCandidate = true;
-                    Extension candidateExtension = makeExtension(i, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluationFunction);
+                    Extension candidateExtension = makeExtension(i, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluationFunction, medianBox);
                     considerExtension(extensions, candidateExtension, beamWidth);
                 },
                 stats
@@ -106,7 +104,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
             // if no box can be placed
             if (!foundCandidate) {
-                Extension candidateExtension = makeExtension(i, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluationFunction);
+                Extension candidateExtension = makeExtension(i, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluationFunction, medianBox);
                 considerExtension(extensions, candidateExtension, beamWidth);
             }
         }
