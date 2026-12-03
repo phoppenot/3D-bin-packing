@@ -11,6 +11,18 @@ struct AABB {
     Position max;
 };
 
+inline double volume(const AABB& bounds)
+{
+    return (bounds.max.x - bounds.min.x) * (bounds.max.y - bounds.min.y) * (bounds.max.z - bounds.min.z);
+}
+
+inline bool contains(const AABB& outer, const AABB& inner)
+{
+    return  outer.max.x >= inner.max.x && outer.min.x <= inner.min.x &&
+            outer.max.y >= inner.max.y && outer.min.y <= inner.min.y &&
+            outer.max.z >= inner.max.z && outer.min.z <= inner.min.z;
+}
+
 AABB toAABB(const Placement& placement);
 
 AABB merge(const AABB& a, const AABB& b);

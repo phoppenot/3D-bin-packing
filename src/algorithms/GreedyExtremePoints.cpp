@@ -8,7 +8,7 @@
 
 std::vector<Placement> greedyExtremePoints(const Instance &instance, const ScoreFunction &scoreFunction, ExtremePointStrategy strategy, SearchStats* stats)
 {
-    PartialPacking partial;
+    PartialPacking partial(instance.container);
 
     const PackingState state{instance.container, partial.placements, partial.boundingBox};
 
@@ -18,7 +18,7 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
         
         // performance check
         if (stats != nullptr)
-            stats->recordExtremePoints(partial.extremePoints.size());
+            collectSearchStats(partial, 0.0, {}, *stats);
 
         std::optional<Placement> bestCandidate;
         double bestScore = std::numeric_limits<double>::infinity();
@@ -37,7 +37,7 @@ std::vector<Placement> greedyExtremePoints(const Instance &instance, const Score
 
         // checking if a candidate has been selected
         if (bestCandidate) {
-            applyPlacement(partial, *bestCandidate, instance.container, strategy);
+            applyPlacement(partial, *bestCandidate, instance.container, strategy, stats);
             partial.geometricScore = bestScore;
         }
     }

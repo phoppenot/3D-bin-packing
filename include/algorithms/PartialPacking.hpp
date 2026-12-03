@@ -3,6 +3,7 @@
 #include "geometry/Box.hpp"
 #include "geometry/Container.hpp"
 #include "geometry/AABB.hpp"
+#include "metrics/Metrics.hpp"
 
 
 enum class ExtremePointStrategy {
@@ -18,6 +19,9 @@ struct PartialPacking {
     AABBTree tree;
     double packedVolume = 0.0;
     double geometricScore = 0.0;
+    std::vector<AABB> emptySpaces;
+
+    explicit PartialPacking(const Container& container);
 };
 
 template<typename Callback>
@@ -28,10 +32,16 @@ void forEachCandidate(const Box& box, const PartialPacking& partial, const Conta
         for (const auto& point : partial.extremePoints) {
             const Placement candidate = Placement{oriented_box, point};
 
-            if (canPlace(candidate, container, partial.tree, stats))
+            if (canPlace(candidate, container, partial.tree, stats)) {
+                if (stats != nullptr)
+                    ++stats->validCandidates;
                 callback(candidate);
+            }
+                
         }
     }
 }
 
-void applyPlacement(PartialPacking& partial, const Placement& placement, const Container& container, ExtremePointStrategy strategy);
+void applyPlacement(PartialPacking& partial, const Placement& placement, const Container& container, ExtremePointStrategy strategy, SearchStats* stats = nullptr);
+
+void collectSearchStats(const PartialPacking& partial, double minRemainingBoxVolume, const std::vector<OrientedBox>& medianBoxOrientations, SearchStats& stats);

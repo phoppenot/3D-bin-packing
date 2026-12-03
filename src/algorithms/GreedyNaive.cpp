@@ -17,7 +17,7 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
     for (const auto& box : boxes) {
         // performance check
         if (stats != nullptr)
-            stats->recordExtremePoints(extremePoints.size());
+            stats->recordSearchState(extremePoints.size(), 0, 0, 0);
 
         placed = false;
         // going through all the orientations in no particular order
@@ -42,23 +42,23 @@ std::vector<Placement> greedyNaive(const Instance& instance, SearchStats* stats)
                     std::array<Position, 3> newPoints = {   Position{point.x + oriented_box.width, point.y, point.z},
                                                             Position{point.x, point.y + oriented_box.depth, point.z},
                                                             Position{point.x, point.y, point.z + oriented_box.height}};
-                    for (const auto& point : newPoints) {
+                    for (const auto& newPoint : newPoints) {
                         // Check container boundaries
-                        if (point.x >= instance.container.width ||
-                            point.y >= instance.container.depth ||
-                            point.z >= instance.container.height)
+                        if (newPoint.x >= instance.container.width ||
+                            newPoint.y >= instance.container.depth ||
+                            newPoint.z >= instance.container.height)
                             continue;
 
                         // Check for duplicates
-                        if (std::find(extremePoints.begin(), extremePoints.end(), point) != extremePoints.end())
+                        if (std::find(extremePoints.begin(), extremePoints.end(), newPoint) != extremePoints.end())
                             continue;
                         
                         // Check whether the point is already occupied
                         if (std::any_of(packing.begin(), packing.end(),
-                            [&point](const Placement& placement) {return isInside(point, placement);}))
+                            [&newPoint](const Placement& placement) {return isInside(newPoint, placement);}))
                             continue;
 
-                        extremePoints.push_back(point);
+                        extremePoints.push_back(newPoint);
                     }
                     break;
                 }

@@ -19,6 +19,7 @@ target_compile_options(project_warnings
         -Wall
         -Wextra
         -Wpedantic
+        -Wshadow
 )
 
 # Libraries
@@ -26,6 +27,7 @@ add_library(packing_core STATIC
     src/geometry/Box.cpp
     src/geometry/Container.cpp
     src/geometry/AABB.cpp
+    src/geometry/EmptySpaces.cpp
     src/algorithms/GreedyNaive.cpp
     src/algorithms/GreedyExtremePoints.cpp
     src/algorithms/BeamSearch.cpp

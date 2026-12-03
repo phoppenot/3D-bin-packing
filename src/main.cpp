@@ -37,10 +37,19 @@ static void printMetricsHeader()
                         << std::setw(20) << "Collision queries"
                         << std::setw(17) << "Visited nodes"
                         << std::setw(20) << "Avg visited nodes"
+                        << std::setw(10) << "Avg MES"
+                        << std::setw(10) << "Max MES"
+                        << std::setw(15) << "Avg Large MES"
+                        << std::setw(15) << "Max Large MES"
+                        << std::setw(20) << "Avg Compatible MES"
+                        << std::setw(20) << "Max Compatible MES"
+                        << std::setw(21) << "Avg Intersected MES"
+                        << std::setw(18) << "Valid candidates"
+                        << std::setw(12) << "Valid (%)"
                         << std::setw(8)  << "Valid"
           << '\n';
 
-    std::cout << std::string(257, '-') << '\n';
+    std::cout << std::string(398, '-') << '\n';
 }
 
 void printMetrics(const std::string& algorithmName, const PackingMetrics& metrics)
@@ -59,6 +68,17 @@ void printMetrics(const std::string& algorithmName, const PackingMetrics& metric
                 << std::setw(20) << metrics.searchStats.collisionQueries
                 << std::setw(17) << metrics.searchStats.visitedNodes
                 << std::setw(20) << metrics.searchStats.averageVisitedNodes()
+                << std::setw(10) << metrics.searchStats.averageEmptySpaces()
+                << std::setw(10) << metrics.searchStats.maxEmptySpaces
+                << std::setw(15) << metrics.searchStats.averageLargeEmptySpaces()
+                << std::setw(15) << metrics.searchStats.maxLargeEmptySpaces
+                << std::setw(20) << metrics.searchStats.averageMedianCompatibleSpaces()
+                << std::setw(20) << metrics.searchStats.maxMedianCompatibleSpaces
+                << std::setw(21) << metrics.searchStats.averageIntersectedEmptySpaces()
+                << std::setw(18) << metrics.searchStats.validCandidates
+                << std::setw(12) << (metrics.searchStats.canPlaceCalls == 0 ? 0.0 :
+                                    100.0 * metrics.searchStats.validCandidates /
+                                    metrics.searchStats.canPlaceCalls)
                 << std::setw(8)  << (metrics.valid ? "Yes" : "No")
                 << '\n';
 }

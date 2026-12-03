@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <utility>
+#include <algorithm>
 
 #include "geometry/Container.hpp"
 #include "Instance.hpp"
@@ -28,26 +29,56 @@ std::size_t placedBoxes(const std::vector<Placement>& packing);
 std::size_t unplacedBoxes(const std::vector<Placement>& packing, const Instance& instance);
 
 struct SearchStats {
-    std::size_t totalPoints = 0;
-    std::size_t maxPoints = 0;
-    std::size_t iterations = 0;
     std::size_t canPlaceCalls = 0;
+    std::size_t validCandidates = 0;
+
+    // AABB tree
     std::size_t collisionQueries = 0;
     std::size_t visitedNodes = 0;
-
     int treeHeight = -1;
     double averageLeafDepth = -1.0;
 
-    void recordExtremePoints(std::size_t count)
+
+    std::size_t iterations = 0;
+    // EPs
+    std::size_t totalPoints = 0;
+    std::size_t maxPoints = 0;
+    // MES
+    std::size_t totalEmptySpaces = 0;
+    std::size_t maxEmptySpaces = 0;
+    std::size_t totalLargeEmptySpaces = 0;
+    std::size_t maxLargeEmptySpaces = 0;
+    std::size_t totalMedianCompatibleSpaces = 0;
+    std::size_t maxMedianCompatibleSpaces = 0;
+    std::size_t emptySpaceUpdates = 0;
+    std::size_t totalIntersectedEmptySpaces = 0;
+
+    void recordSearchState(std::size_t points, std::size_t spaces, std::size_t largeSpaces, std::size_t medianCompatibleSpaces)
     {
-        totalPoints += count;
-        maxPoints = std::max(maxPoints, count);
+        totalPoints += points;
+        maxPoints = std::max(maxPoints, points);
+        
+        totalEmptySpaces += spaces;
+        maxEmptySpaces = std::max(maxEmptySpaces, spaces);
+
+        totalLargeEmptySpaces += largeSpaces;
+        maxLargeEmptySpaces = std::max(maxLargeEmptySpaces, largeSpaces);
+
+        totalMedianCompatibleSpaces += medianCompatibleSpaces;
+        maxMedianCompatibleSpaces = std::max(maxMedianCompatibleSpaces, medianCompatibleSpaces);
+        
         ++iterations;
     }
 
     void recordCanPlaceCall()
     {
         ++canPlaceCalls;
+    }
+
+    void recordEmptySpaceUpdate(std::size_t intersectedSpaces)
+    {
+        totalIntersectedEmptySpaces += intersectedSpaces;
+        ++emptySpaceUpdates;
     }
 
     double averagePoints() const
@@ -57,7 +88,25 @@ struct SearchStats {
 
     double averageVisitedNodes() const
     {
-        return iterations == 0 ? 0.0 : static_cast<double>(visitedNodes) / collisionQueries;
+        return collisionQueries == 0 ? 0.0 : static_cast<double>(visitedNodes) / collisionQueries;
+    }
+
+    double averageEmptySpaces() const
+    {
+        return iterations == 0 ? 0.0 : static_cast<double>(totalEmptySpaces) / iterations;
+    }
+
+    double averageLargeEmptySpaces() const
+    {
+        return iterations == 0 ? 0.0 : static_cast<double>(totalLargeEmptySpaces) / iterations;
+    }
+    double averageMedianCompatibleSpaces() const
+    {
+        return iterations == 0 ? 0.0 : static_cast<double>(totalMedianCompatibleSpaces) / iterations;
+    }
+    double averageIntersectedEmptySpaces() const
+    {
+        return emptySpaceUpdates == 0 ? 0.0 : static_cast<double>(totalIntersectedEmptySpaces) / emptySpaceUpdates;
     }
 };
 

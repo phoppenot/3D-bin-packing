@@ -2,6 +2,7 @@
 #include <array>
 
 #include "algorithms/PartialPacking.hpp"
+#include "geometry/EmptySpaces.hpp"
 
 namespace {
     // Increases the dimensions if the candidate placement sticks out
@@ -185,7 +186,7 @@ namespace {
     }
 }
 
-void applyPlacement(PartialPacking &partial, const Placement &placement, const Container &container, ExtremePointStrategy strategy)
+void applyPlacement(PartialPacking &partial, const Placement &placement, const Container &container, ExtremePointStrategy strategy, SearchStats* stats)
 {
     // updating the bounding box
     updateBoundingBox(partial.boundingBox, placement);
@@ -197,4 +198,38 @@ void applyPlacement(PartialPacking &partial, const Placement &placement, const C
     partial.placements.push_back(placement);
     // and in the tree
     partial.tree.insert(toAABB(placement));
+
+    // generate the new empty spaces
+    updateEmptySpaces(partial.emptySpaces, toAABB(placement), stats);
+}
+
+void collectSearchStats(const PartialPacking& partial, double minRemainingBoxVolume, const std::vector<OrientedBox>& medianBoxOrientations, SearchStats& stats)
+{
+    std::size_t largeSpaces = 0;
+    std::size_t medianCompatibleSpaces = 0;
+
+    for (const AABB& emptySpace : partial.emptySpaces) {
+        if (volume(emptySpace) < minRemainingBoxVolume)
+            continue;
+
+        ++largeSpaces;
+
+        const double width = emptySpace.max.x - emptySpace.min.x;
+        const double depth = emptySpace.max.y - emptySpace.min.y;
+        const double height = emptySpace.max.z - emptySpace.min.z;
+
+        if (std::any_of(medianBoxOrientations.begin(), medianBoxOrientations.end(),
+                        [&](const OrientedBox& box) {
+                            return box.width <= width &&
+                                   box.depth <= depth &&
+                                   box.height <= height;
+                        }))
+            ++medianCompatibleSpaces;
+    }
+
+    stats.recordSearchState(partial.extremePoints.size(), partial.emptySpaces.size(), largeSpaces, medianCompatibleSpaces);
+}
+
+PartialPacking::PartialPacking(const Container& container) : emptySpaces{AABB{{0, 0, 0}, {container.width, container.depth, container.height}}}
+{
 }
