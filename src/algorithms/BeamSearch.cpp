@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 #include "algorithms/BeamSearch.hpp"
+#include "geometry/EmptySpaces.hpp"
 
 namespace {
     struct Extension {
@@ -38,11 +39,19 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction, const std::vector<OrientedBox>& medianBoxOrientations)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction, const std::vector<OrientedBox>& medianBoxOrientations, std::vector<EmptySpaceCapacity> capacities)
     {
         double newPackedVolume = parent.packedVolume;
         double newGeometricScore = parent.geometricScore;
         Container newBoundingBox = parent.boundingBox;
+
+        double newMaxEmptySpaceCapacity;
+        if (capacities.empty())
+            newMaxEmptySpaceCapacity = 0.0;
+        else if (placement)
+            newMaxEmptySpaceCapacity = maxRemainingCapacity(capacities, toAABB(*placement), medianBoxOrientations);
+        else
+            newMaxEmptySpaceCapacity = capacities.front().capacity;
 
         if (placement) {
             const PackingState packingState{container, parent.placements, parent.boundingBox};
@@ -52,7 +61,7 @@ namespace {
             newBoundingBox = expandedBoundingBox(parent.boundingBox, *placement);
         }
 
-        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume, medianBoxOrientations};
+        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume, medianBoxOrientations, newMaxEmptySpaceCapacity};
 
         const double evaluationScore = evaluationFunction(state);
 
@@ -60,7 +69,7 @@ namespace {
     }
 }
 
-std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, const EvaluationFunction& evaluationFunction, SearchStats *stats)
+std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, const Evaluation& evaluation, SearchStats *stats)
 {
     if (beamWidth == 0)
         throw std::invalid_argument("Beam width must be strictly positive.");
@@ -74,7 +83,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
     // First solution: empty packing
     std::vector<PartialPacking> beam;
-    beam.emplace_back(instance.container);
+    beam.emplace_back(instance.container, evaluation.needsEmptySpaces);
 
     for (std::size_t i = 0; i < instance.boxes.size(); ++i) {
 
@@ -105,10 +114,15 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
                 collectSearchStats(parent, minRemainingBoxVolume, parentMedianOrientations, *stats);
             bool foundCandidate = false;
 
+            std::vector<EmptySpaceCapacity> capacities;
+            if (evaluation.needsEmptySpaces) {
+                capacities = computeEmptySpaceCapacities(parent.emptySpaces, childMedianOrientations);
+            }
+
             forEachCandidate(box, parent, instance.container,
                 [&](const Placement& candidate) {
                     foundCandidate = true;
-                    Extension candidateExtension = makeExtension(parentIndex, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluationFunction, childMedianOrientations);
+                    Extension candidateExtension = makeExtension(parentIndex, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluation.function, childMedianOrientations, capacities);
                     considerExtension(extensions, candidateExtension, beamWidth);
                 },
                 stats
@@ -116,7 +130,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
             // if no box can be placed
             if (!foundCandidate) {
-                Extension candidateExtension = makeExtension(parentIndex, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluationFunction, childMedianOrientations);
+                Extension candidateExtension = makeExtension(parentIndex, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluation.function, childMedianOrientations, capacities);
                 considerExtension(extensions, candidateExtension, beamWidth);
             }
         }

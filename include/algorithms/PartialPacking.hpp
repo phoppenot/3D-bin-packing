@@ -21,7 +21,8 @@ struct PartialPacking {
     double geometricScore = 0.0;
     std::vector<AABB> emptySpaces;
 
-    explicit PartialPacking(const Container& container);
+    explicit PartialPacking(const Container& container, bool tracksEmptySpaces = false);
+    bool tracksEmptySpaces;
 };
 
 template<typename Callback>

@@ -93,10 +93,12 @@ static const std::unordered_map<std::string, ScoreFunction> geometricScoreFuncti
     {"weightedDistanceToOrigin", scores::weightedDistanceToOrigin}
 };
 
-static const std::unordered_map<std::string, EvaluationFunction> evaluationFunctions = {
-    {"packedVolume", evaluations::packedVolume},
-    {"freeVolume", evaluations::freeVolume},
-    {"proportionalFreeVolume", evaluations::proportionalFreeVolume}
+static const std::unordered_map<std::string, Evaluation> evaluations_ = {
+    {"packedVolume", {evaluations::packedVolume, false}},
+    {"freeVolume", {evaluations::freeVolume, false}},
+    {"proportionalFreeVolume", {evaluations::proportionalFreeVolume, false}},
+    {"maxEmptySpaceCapacity", {evaluations::maxEmptySpaceCapacity, true}},
+    {"weightedMaxEmptySpaceCapacity", {evaluations::weightedMaxEmptySpaceCapacity, true}}
 };
 
 static const std::unordered_map<std::string, ExtremePointStrategy> strategies = {
@@ -130,19 +132,23 @@ void compareAlgorithms(const Instance& instance) {
         printMetrics(name, metricsGreedyExtremePoints);
     }
 
-    const std::array<std::size_t, 4> beamWidths = {1, 2, 5, 10};
+    const std::array<std::size_t, 2> beamWidths = {2, 5};
     const std::array<std::string, 4> selectedScores = {
         "weightedCenterHeight", "weightedBottom", "weightedDistanceToOrigin", "boundingBoxVolume"
     };
     const std::array<std::string, 3> selectedEvaluations = {
-        "packedVolume", "freeVolume", "proportionalFreeVolume"
+        "packedVolume",
+        //"freeVolume",
+        //"proportionalFreeVolume",
+        "maxEmptySpaceCapacity",
+        "weightedMaxEmptySpaceCapacity"
     };
 
     for (auto beamWidth : beamWidths) {
         for (const auto& scoreName : selectedScores) {
             const auto& score = geometricScoreFunctions.at(scoreName);
             for (const auto& evaluationName : selectedEvaluations) {
-                const auto& evaluation = evaluationFunctions.at(evaluationName);
+                const auto& evaluation = evaluations_.at(evaluationName);
                 SearchStats stats;
                 double runtime = measureRuntime([&]() {
                     packing = beamSearch(instance, beamWidth, ExtremePointStrategy::Combined, score, evaluation, &stats);
@@ -229,9 +235,9 @@ int main(int argc, char* argv[]) {
                 const auto epStrategy = strategies.at(strategy);
                 const std::size_t beamWidth = parseBeamWidth(argv[5]);
                 const auto& scoreFunction = geometricScoreFunctions.at(argv[6]);
-                const auto& evaluationFunction = evaluationFunctions.at(argv[7]);
+                const auto& evaluation = evaluations_.at(argv[7]);
 
-                packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction, evaluationFunction);
+                packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction, evaluation);
             }
             else if (geometricScoreFunctions.find(algorithmName) != geometricScoreFunctions.end()) {
                 if (argc != 5)
@@ -289,10 +295,10 @@ int main(int argc, char* argv[]) {
                 const auto epStrategy = strategies.at(strategy);
                 const std::size_t beamWidth = parseBeamWidth(argv[6]);
                 const auto& scoreFunction = geometricScoreFunctions.at(argv[7]);
-                const auto& evaluationFunction = evaluationFunctions.at(argv[8]);
+                const auto& evaluation = evaluations_.at(argv[8]);
 
                 runtime = measureRuntime([&]() {
-                    packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction, evaluationFunction, &stats);
+                    packing = beamSearch(instance, beamWidth, epStrategy, scoreFunction, evaluation, &stats);
                 });
             }
             else if (geometricScoreFunctions.find(algorithmName) != geometricScoreFunctions.end()) {

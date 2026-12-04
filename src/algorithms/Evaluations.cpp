@@ -1,18 +1,28 @@
+#include <algorithm>
 #include <cmath>
 
 #include "algorithms/Evaluations.hpp"
 
+double estimatedCapacity(double width, double depth, double height, const std::vector<OrientedBox>& boxOrientations)
+{
+    double capacity = 0.0;
+    for (const auto& box : boxOrientations) {
+        capacity = std::max(capacity, std::floor(width / box.width) * std::floor(depth / box.depth) * std::floor(height / box.height));
+    }
+    return capacity;
+}
+
+double estimatedCapacity(const Container& region, const std::vector<OrientedBox>& boxOrientations)
+{
+    return estimatedCapacity(region.width, region.depth, region.height, boxOrientations);
+}
+
+double estimatedCapacity(const AABB& space, const std::vector<OrientedBox>& boxOrientations)
+{
+    return estimatedCapacity(space.max.x - space.min.x, space.max.y - space.min.y, space.max.z - space.min.z, boxOrientations);
+}
 
 namespace {
-    double estimatedCapacity(const Container& region, const std::vector<OrientedBox>& boxOrientations)
-    {
-        double capacity = 0.0;
-        for (const auto& box : boxOrientations) {
-            capacity = std::max(capacity, std::floor(region.width / box.width) * std::floor(region.depth / box.depth) * std::floor(region.height / box.height));
-        }
-        return capacity;
-    }
-
     double estimatedExternalCapacity(const EvaluationState& state)
     {
         const Container& container = state.container;
@@ -72,4 +82,14 @@ double evaluations::proportionalDimensionalFreeVolume(const EvaluationState& sta
     const double exploitableVolume = estimatedExternalCapacity(state) + 0.5 * (boundingBoxVolume - state.packedVolume);
 
     return state.packedVolume + std::min(state.remainingVolume, remainingCapacity) * exploitableVolume / remainingCapacity;
+}
+
+double evaluations::maxEmptySpaceCapacity(const EvaluationState& state)
+{
+    return state.packedVolume + std::min(state.remainingVolume, state.maxEmptySpaceCapacity);
+}
+
+double evaluations::weightedMaxEmptySpaceCapacity(const EvaluationState& state)
+{
+    return state.packedVolume + 0.25 * std::min(state.remainingVolume, state.maxEmptySpaceCapacity);
 }

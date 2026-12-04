@@ -4,6 +4,7 @@
 #include <ranges>
 
 #include "geometry/EmptySpaces.hpp"
+#include "algorithms/Evaluations.hpp"
 
 std::vector<AABB> splitEmptySpace(const AABB& space, const AABB& obstacle)
 {
@@ -77,4 +78,36 @@ void updateEmptySpaces(std::vector<AABB>& emptySpaces, const AABB& placedBox, Se
         });
         emptySpaces.push_back(space);
     }
+}
+
+std::vector<EmptySpaceCapacity> computeEmptySpaceCapacities(const std::vector<AABB>& emptySpaces, const std::vector<OrientedBox>& boxOrientations)
+{
+    std::vector<EmptySpaceCapacity> capacities;
+    for (const AABB& emptySpace : emptySpaces) {
+        const double capacity = estimatedCapacity(emptySpace, boxOrientations);
+        if (capacity > 0)
+            capacities.push_back(EmptySpaceCapacity{emptySpace, capacity});
+    }
+
+    std::sort(capacities.begin(), capacities.end(), [](const EmptySpaceCapacity& a, const EmptySpaceCapacity& b){return a.capacity > b.capacity;});
+
+    return capacities;
+}
+
+double maxRemainingCapacity(const std::vector<EmptySpaceCapacity>& spaces, const AABB& candidate, const std::vector<OrientedBox>& boxOrientations)
+{
+    double bestCapacity = 0.0;
+
+    for (const EmptySpaceCapacity& space : spaces) {
+        if (space.capacity <= bestCapacity)
+            return bestCapacity;
+        
+        if (!intersects(space.space, candidate))
+            return space.capacity;
+        
+        for (const AABB& split : splitEmptySpace(space.space, candidate)) {
+            bestCapacity = std::max(bestCapacity, estimatedCapacity(split, boxOrientations)); 
+        }
+    }
+    return bestCapacity;
 }

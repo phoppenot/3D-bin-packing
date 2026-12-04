@@ -7,4 +7,4 @@
 #include "algorithms/Scores.hpp"
 #include "algorithms/Evaluations.hpp"
 
-std::vector<Placement> beamSearch(const Instance& instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, const EvaluationFunction& evaluationFunction, SearchStats* stats = nullptr);
+std::vector<Placement> beamSearch(const Instance& instance, std::size_t beamWidth, ExtremePointStrategy strategy, const ScoreFunction& scoreFunction, const Evaluation& evaluation, SearchStats* stats = nullptr);

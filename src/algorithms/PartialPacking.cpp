@@ -200,7 +200,8 @@ void applyPlacement(PartialPacking &partial, const Placement &placement, const C
     partial.tree.insert(toAABB(placement));
 
     // generate the new empty spaces
-    updateEmptySpaces(partial.emptySpaces, toAABB(placement), stats);
+    if (partial.tracksEmptySpaces)
+        updateEmptySpaces(partial.emptySpaces, toAABB(placement), stats);
 }
 
 void collectSearchStats(const PartialPacking& partial, double minRemainingBoxVolume, const std::vector<OrientedBox>& medianBoxOrientations, SearchStats& stats)
@@ -230,6 +231,8 @@ void collectSearchStats(const PartialPacking& partial, double minRemainingBoxVol
     stats.recordSearchState(partial.extremePoints.size(), partial.emptySpaces.size(), largeSpaces, medianCompatibleSpaces);
 }
 
-PartialPacking::PartialPacking(const Container& container) : emptySpaces{AABB{{0, 0, 0}, {container.width, container.depth, container.height}}}
+PartialPacking::PartialPacking(const Container& container, bool tracksEmptySpaces) : tracksEmptySpaces(tracksEmptySpaces)
 {
+    if (tracksEmptySpaces)
+        emptySpaces.push_back(AABB{{0, 0, 0}, {container.width, container.depth, container.height}});
 }
