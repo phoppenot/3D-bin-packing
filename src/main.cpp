@@ -94,11 +94,11 @@ static const std::unordered_map<std::string, ScoreFunction> geometricScoreFuncti
 };
 
 static const std::unordered_map<std::string, Evaluation> evaluations_ = {
-    {"packedVolume", {evaluations::packedVolume, false}},
-    {"freeVolume", {evaluations::freeVolume, false}},
-    {"proportionalFreeVolume", {evaluations::proportionalFreeVolume, false}},
-    {"maxEmptySpaceCapacity", {evaluations::maxEmptySpaceCapacity, true}},
-    {"weightedMaxEmptySpaceCapacity", {evaluations::weightedMaxEmptySpaceCapacity, true}}
+    {"packedVolume", {evaluations::packedVolume, EmptySpaceEvaluation::None}},
+    {"freeVolume", {evaluations::freeVolume, EmptySpaceEvaluation::None}},
+    {"proportionalFreeVolume", {evaluations::proportionalFreeVolume, EmptySpaceEvaluation::None}},
+    {"maxEmptySpaceCapacity", {evaluations::estimatedCapacity, EmptySpaceEvaluation::MaxCapacity}},
+    {"disjointEmptySpaceCapacity", {evaluations::estimatedCapacity, EmptySpaceEvaluation::DisjointCapacity}}
 };
 
 static const std::unordered_map<std::string, ExtremePointStrategy> strategies = {
@@ -141,7 +141,7 @@ void compareAlgorithms(const Instance& instance) {
         //"freeVolume",
         //"proportionalFreeVolume",
         "maxEmptySpaceCapacity",
-        "weightedMaxEmptySpaceCapacity"
+        "disjointEmptySpaceCapacity"
     };
 
     for (auto beamWidth : beamWidths) {

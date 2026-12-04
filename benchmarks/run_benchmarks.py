@@ -40,6 +40,8 @@ EVALUATION_FUNCTIONS = [
     "packedVolume",
     "freeVolume",
     "proportionalFreeVolume",
+    "maxEmptySpaceCapacity",
+    "disjointEmptySpaceCapacity",
 ]
 
 SIZES = [50, 200, 1000]
@@ -67,6 +69,14 @@ FIELDS = [
     "collision_queries",
     "visited_nodes",
     "average_visited_nodes",
+    "average_empty_spaces",
+    "max_empty_spaces",
+    "average_large_empty_spaces",
+    "max_large_empty_spaces",
+    "average_median_compatible_spaces",
+    "max_median_compatible_spaces",
+    "average_intersected_empty_spaces",
+    "valid_candidates",
 ]
 
 
@@ -85,6 +95,7 @@ def run_solver(instance, algorithm, strategy, beam_width, geometric_score, evalu
     if algorithm == "beamSearch":
         command.extend([str(beam_width), geometric_score, evaluation_function])
 
+    output.unlink(missing_ok=True)
     subprocess.run(command, check=True)
 
     with output.open() as file:
@@ -136,8 +147,8 @@ def main():
         "--evaluation-functions", "--evaluations",
         nargs="+",
         choices=EVALUATION_FUNCTIONS,
-        default=EVALUATION_FUNCTIONS,
-        help="Evaluation functions for beam search (all by default).",
+        default=["packedVolume", "freeVolume", "proportionalFreeVolume"],
+        help="Evaluation functions for beam search (the three original evaluations by default).",
     )
 
     parser.add_argument(
@@ -147,18 +158,28 @@ def main():
         help="Output CSV file (overwritten if it already exists).",
     )
 
+    parser.add_argument(
+        "--beam-only",
+        action="store_true",
+        help="Skip the greedy algorithms (requires --beam-widths).",
+    )
+
     args = parser.parse_args()
 
     if any(width <= 0 for width in args.beam_widths):
         parser.error("--beam-widths must contain strictly positive integers.")
 
-    configurations = [("greedyNaive", None, 0, "-", "-")]
+    if args.beam_only and not args.beam_widths:
+        parser.error("--beam-only requires --beam-widths.")
 
-    configurations.extend(
-        ("greedyExtremePoints", strategy, 0, geometric_score, "-")
-        for geometric_score in args.geometric_scores
-        for strategy in args.strategies
-    )
+    configurations = []
+    if not args.beam_only:
+        configurations.append(("greedyNaive", None, 0, "-", "-"))
+        configurations.extend(
+            ("greedyExtremePoints", strategy, 0, geometric_score, "-")
+            for geometric_score in args.geometric_scores
+            for strategy in args.strategies
+        )
 
     configurations.extend(
         ("beamSearch", strategy, beam_width, geometric_score, evaluation_function)
@@ -167,6 +188,11 @@ def main():
         for geometric_score in args.geometric_scores
         for evaluation_function in args.evaluation_functions
     )
+
+    total_runs = len(args.families) * len(args.sizes) * 5 * len(configurations)
+    completed = 0
+    print(f"Running {total_runs} configurations across all instances.", flush=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "metrics.json"
@@ -187,7 +213,7 @@ def main():
 
                         for algorithm, strategy, beam_width, geometric_score, evaluation_function in configurations:
                             print(
-                                f"{instance.stem}: "
+                                f"[{completed + 1}/{total_runs}] {instance.stem}: "
                                 f"{algorithm} {strategy or ''}"
                                 f"{' ' + str(beam_width) if beam_width else ''}"
                                 f"{' ' + geometric_score if geometric_score != '-' else ''}"
@@ -219,6 +245,7 @@ def main():
                             })
 
                             file.flush()
+                            completed += 1
 
 
 if __name__ == "__main__":

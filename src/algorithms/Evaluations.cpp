@@ -84,12 +84,12 @@ double evaluations::proportionalDimensionalFreeVolume(const EvaluationState& sta
     return state.packedVolume + std::min(state.remainingVolume, remainingCapacity) * exploitableVolume / remainingCapacity;
 }
 
-double evaluations::maxEmptySpaceCapacity(const EvaluationState& state)
+double evaluations::estimatedCapacity(const EvaluationState& state)
 {
-    return state.packedVolume + std::min(state.remainingVolume, state.maxEmptySpaceCapacity);
+    return state.packedVolume + std::min(state.remainingVolume, state.estimatedRemainingCapacity);
 }
 
 double evaluations::weightedMaxEmptySpaceCapacity(const EvaluationState& state)
 {
-    return state.packedVolume + 0.25 * std::min(state.remainingVolume, state.maxEmptySpaceCapacity);
+    return state.packedVolume + 0.25 * std::min(state.remainingVolume, state.estimatedRemainingCapacity);
 }

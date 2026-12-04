@@ -18,7 +18,7 @@ struct EvaluationState {
     double geometricScore;
     double remainingVolume;
     const std::vector<OrientedBox>& medianBoxOrientations;
-    double maxEmptySpaceCapacity = 0.0;
+    double estimatedRemainingCapacity = 0.0;
 };
 
 using EvaluationFunction = std::function<double(const EvaluationState&)>;
@@ -29,11 +29,17 @@ namespace evaluations {
     double proportionalFreeVolume(const EvaluationState& state);
     double dimensionalFreeVolume(const EvaluationState& state);
     double proportionalDimensionalFreeVolume(const EvaluationState& state);
-    double maxEmptySpaceCapacity(const EvaluationState& state);
+    double estimatedCapacity(const EvaluationState& state);
     double weightedMaxEmptySpaceCapacity(const EvaluationState& state);
 }
 
+enum class EmptySpaceEvaluation {
+    None,
+    MaxCapacity,
+    DisjointCapacity
+};
+
 struct Evaluation {
     EvaluationFunction function;
-    bool needsEmptySpaces = false;
+    EmptySpaceEvaluation emptySpaceEvaluation = EmptySpaceEvaluation::None;
 };

@@ -111,3 +111,34 @@ double maxRemainingCapacity(const std::vector<EmptySpaceCapacity>& spaces, const
     }
     return bestCapacity;
 }
+
+// spaces must be sorted by decreasing capacity
+std::vector<EmptySpaceCapacity> selectDisjointEmptySpaces(const std::vector<EmptySpaceCapacity>& spaces)
+{
+    std::vector<EmptySpaceCapacity> selected;
+
+    for (const EmptySpaceCapacity& space : spaces) {
+        if (std::none_of(selected.begin(), selected.end(), [&](const EmptySpaceCapacity& sel){return intersects(sel.space, space.space);}))
+            selected.push_back(space);
+    }
+    return selected;
+}
+
+double totalRemainingCapacity(const std::vector<EmptySpaceCapacity>& disjointSpaces, const AABB& candidate, const std::vector<OrientedBox>& boxOrientations)
+{
+    double totalCapacity = 0.0;
+
+    for (const EmptySpaceCapacity& disjointSpace : disjointSpaces) {
+        if (!intersects(disjointSpace.space, candidate)) {
+            totalCapacity += disjointSpace.capacity;
+            continue;
+        }
+
+        double bestCapacity = 0.0;
+        for (const AABB& splitSpace : splitEmptySpace(disjointSpace.space, candidate)) {
+            bestCapacity = std::max(bestCapacity, estimatedCapacity(splitSpace, boxOrientations));
+        }
+        totalCapacity += bestCapacity;
+    }
+    return totalCapacity;
+}

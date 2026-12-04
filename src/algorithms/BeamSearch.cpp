@@ -39,31 +39,42 @@ namespace {
         extensions.push(candidate);
     }
 
-    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const EvaluationFunction& evaluationFunction, const std::vector<OrientedBox>& medianBoxOrientations, std::vector<EmptySpaceCapacity> capacities)
+    Extension makeExtension(std::size_t parentIndex, const PartialPacking& parent, const std::optional<Placement>& placement, const Container& container, const ScoreFunction& scoreFunction, double remainingVolume, const Evaluation& evaluation, const std::vector<OrientedBox>& medianBoxOrientations, const std::vector<EmptySpaceCapacity>& capacities)
     {
         double newPackedVolume = parent.packedVolume;
         double newGeometricScore = parent.geometricScore;
         Container newBoundingBox = parent.boundingBox;
 
-        double newMaxEmptySpaceCapacity;
-        if (capacities.empty())
-            newMaxEmptySpaceCapacity = 0.0;
-        else if (placement)
-            newMaxEmptySpaceCapacity = maxRemainingCapacity(capacities, toAABB(*placement), medianBoxOrientations);
-        else
-            newMaxEmptySpaceCapacity = capacities.front().capacity;
+        double estimatedRemainingCapacity = 0.0;
+
+        if (!capacities.empty()) {
+            if (evaluation.emptySpaceEvaluation == EmptySpaceEvaluation::MaxCapacity) {
+                if (placement)
+                    estimatedRemainingCapacity = maxRemainingCapacity(capacities, toAABB(*placement), medianBoxOrientations);
+                else
+                    estimatedRemainingCapacity = capacities.front().capacity;
+            }
+            else if (evaluation.emptySpaceEvaluation == EmptySpaceEvaluation::DisjointCapacity) {
+                if (placement)
+                    estimatedRemainingCapacity = totalRemainingCapacity(
+                        capacities, toAABB(*placement), medianBoxOrientations);
+                else {
+                    for (const EmptySpaceCapacity& space : capacities)
+                        estimatedRemainingCapacity += space.capacity;
+                }
+            }
+        }
 
         if (placement) {
             const PackingState packingState{container, parent.placements, parent.boundingBox};
-
             newPackedVolume += volume(placement->orientedBox);
             newGeometricScore = scoreFunction(*placement, packingState, parent.geometricScore);
             newBoundingBox = expandedBoundingBox(parent.boundingBox, *placement);
         }
 
-        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume, medianBoxOrientations, newMaxEmptySpaceCapacity};
+        const EvaluationState state{container, newBoundingBox, newPackedVolume, newGeometricScore, remainingVolume, medianBoxOrientations, estimatedRemainingCapacity};
 
-        const double evaluationScore = evaluationFunction(state);
+        const double evaluationScore = evaluation.function(state);
 
         return Extension{parentIndex, placement, newPackedVolume, newGeometricScore, evaluationScore};
     }
@@ -83,7 +94,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
     // First solution: empty packing
     std::vector<PartialPacking> beam;
-    beam.emplace_back(instance.container, evaluation.needsEmptySpaces);
+    beam.emplace_back(instance.container, evaluation.emptySpaceEvaluation != EmptySpaceEvaluation::None);
 
     for (std::size_t i = 0; i < instance.boxes.size(); ++i) {
 
@@ -115,14 +126,17 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             bool foundCandidate = false;
 
             std::vector<EmptySpaceCapacity> capacities;
-            if (evaluation.needsEmptySpaces) {
+            if (evaluation.emptySpaceEvaluation != EmptySpaceEvaluation::None) {
                 capacities = computeEmptySpaceCapacities(parent.emptySpaces, childMedianOrientations);
+
+                if (evaluation.emptySpaceEvaluation == EmptySpaceEvaluation::DisjointCapacity)
+                    capacities = selectDisjointEmptySpaces(capacities);
             }
 
             forEachCandidate(box, parent, instance.container,
                 [&](const Placement& candidate) {
                     foundCandidate = true;
-                    Extension candidateExtension = makeExtension(parentIndex, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluation.function, childMedianOrientations, capacities);
+                    Extension candidateExtension = makeExtension(parentIndex, parent, candidate, instance.container, scoreFunction, remainingVolume, evaluation, childMedianOrientations, capacities);
                     considerExtension(extensions, candidateExtension, beamWidth);
                 },
                 stats
@@ -130,7 +144,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
             // if no box can be placed
             if (!foundCandidate) {
-                Extension candidateExtension = makeExtension(parentIndex, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluation.function, childMedianOrientations, capacities);
+                Extension candidateExtension = makeExtension(parentIndex, parent, std::nullopt, instance.container, scoreFunction, remainingVolume, evaluation, childMedianOrientations, capacities);
                 considerExtension(extensions, candidateExtension, beamWidth);
             }
         }
