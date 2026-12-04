@@ -53,6 +53,13 @@ struct SearchStats {
     std::size_t emptySpaceUpdates = 0;
     std::size_t totalIntersectedEmptySpaces = 0;
 
+    // Beam stats
+    std::size_t beamIterations = 0;
+    std::size_t totalSelectedParents = 0;
+    std::size_t totalSelectedChildren = 0;
+    std::size_t singleParentIterations = 0;
+    std::size_t totalMaxChildrenPerParent = 0;
+
     void recordSearchState(std::size_t points, std::size_t spaces, std::size_t largeSpaces, std::size_t medianCompatibleSpaces)
     {
         totalPoints += points;
@@ -81,6 +88,24 @@ struct SearchStats {
         ++emptySpaceUpdates;
     }
 
+    void recordBeamSelection(const std::vector<std::size_t>& childrenPerParent)
+    {
+        ++beamIterations;
+
+        std::size_t maxChildren = 0;
+        std::size_t selectedParents = 0;
+
+        for (std::size_t numberOfChildren : childrenPerParent) {
+            selectedParents += numberOfChildren > 0 ? 1 : 0;
+            totalSelectedChildren += numberOfChildren;
+            maxChildren = std::max(maxChildren, numberOfChildren);
+        }
+
+        totalSelectedParents += selectedParents;
+        singleParentIterations += selectedParents == 1 ? 1 : 0;
+        totalMaxChildrenPerParent += maxChildren;
+    }
+
     double averagePoints() const
     {
         return iterations == 0 ? 0.0 : static_cast<double>(totalPoints) / iterations;
@@ -107,6 +132,26 @@ struct SearchStats {
     double averageIntersectedEmptySpaces() const
     {
         return emptySpaceUpdates == 0 ? 0.0 : static_cast<double>(totalIntersectedEmptySpaces) / emptySpaceUpdates;
+    }
+
+    double averageSelectedParents() const
+    {
+        return beamIterations == 0 ? 0.0 : static_cast<double>(totalSelectedParents) / beamIterations;
+    }
+
+    double averageSelectedChildren() const
+    {
+        return beamIterations == 0 ? 0.0 : static_cast<double>(totalSelectedChildren) / beamIterations;
+    }
+
+    double singleParentRatio() const
+    {
+        return beamIterations == 0 ? 0.0 : static_cast<double>(singleParentIterations) / beamIterations;
+    }
+
+    double averageMaxChildrenPerParent() const
+    {
+        return beamIterations == 0 ? 0.0 : static_cast<double>(totalMaxChildrenPerParent) / beamIterations;
     }
 };
 

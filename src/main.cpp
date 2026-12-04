@@ -46,10 +46,14 @@ static void printMetricsHeader()
                         << std::setw(21) << "Avg Intersected MES"
                         << std::setw(18) << "Valid candidates"
                         << std::setw(12) << "Valid (%)"
+                        << std::setw(15) << "Avg Parents"
+                        << std::setw(15) << "Avg Children"
+                        << std::setw(20) << "Single Parent (%)"
+                        << std::setw(20) << "Avg Max Children"
                         << std::setw(8)  << "Valid"
           << '\n';
 
-    std::cout << std::string(398, '-') << '\n';
+    std::cout << std::string(368, '-') << '\n';
 }
 
 void printMetrics(const std::string& algorithmName, const PackingMetrics& metrics)
@@ -79,6 +83,10 @@ void printMetrics(const std::string& algorithmName, const PackingMetrics& metric
                 << std::setw(12) << (metrics.searchStats.canPlaceCalls == 0 ? 0.0 :
                                     100.0 * metrics.searchStats.validCandidates /
                                     metrics.searchStats.canPlaceCalls)
+                << std::setw(15) << metrics.searchStats.averageSelectedParents()
+                << std::setw(15) << metrics.searchStats.averageSelectedChildren()
+                << std::setw(20) << 100.0 * metrics.searchStats.singleParentRatio()
+                << std::setw(20) << metrics.searchStats.averageMaxChildrenPerParent()
                 << std::setw(8)  << (metrics.valid ? "Yes" : "No")
                 << '\n';
 }
@@ -132,16 +140,19 @@ void compareAlgorithms(const Instance& instance) {
         printMetrics(name, metricsGreedyExtremePoints);
     }
 
-    const std::array<std::size_t, 2> beamWidths = {2, 5};
-    const std::array<std::string, 4> selectedScores = {
-        "weightedCenterHeight", "weightedBottom", "weightedDistanceToOrigin", "boundingBoxVolume"
+    const std::array<std::size_t, 4> beamWidths = {2, 20, 30, 35};
+    const std::array<std::string, 1> selectedScores = {
+        "weightedCenterHeight",
+        //"weightedBottom",
+        //"weightedDistanceToOrigin",
+        //"boundingBoxVolume"
     };
-    const std::array<std::string, 3> selectedEvaluations = {
+    const std::array<std::string, 1> selectedEvaluations = {
         "packedVolume",
         //"freeVolume",
         //"proportionalFreeVolume",
-        "maxEmptySpaceCapacity",
-        "disjointEmptySpaceCapacity"
+        //"maxEmptySpaceCapacity",
+        //"disjointEmptySpaceCapacity"
     };
 
     for (auto beamWidth : beamWidths) {

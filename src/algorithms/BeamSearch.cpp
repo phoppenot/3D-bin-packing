@@ -160,6 +160,9 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
             extensions.pop();
         }
 
+        if (stats)
+            stats->recordBeamSelection(remainingChildren);
+
         // Construct the next beam from the selected extensions.
         std::vector<PartialPacking> nextBeam;
         nextBeam.reserve(selectedExtensions.size());
