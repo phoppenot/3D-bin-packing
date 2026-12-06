@@ -196,6 +196,7 @@ void applyPlacement(PartialPacking &partial, const Placement &placement, const C
 
     // place the box in the container
     partial.placements.push_back(placement);
+    partial.packedVolume += volume(placement.orientedBox);
     // and in the tree
     partial.tree.insert(toAABB(placement));
 
