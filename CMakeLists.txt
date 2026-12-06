@@ -35,6 +35,7 @@ add_library(packing_core STATIC
     src/algorithms/PartialPacking.cpp
     src/algorithms/Scores.cpp
     src/algorithms/Evaluations.cpp
+    src/algorithms/beam/ExtensionSelection.cpp
     src/metrics/Metrics.cpp
     src/Checker.cpp
 )

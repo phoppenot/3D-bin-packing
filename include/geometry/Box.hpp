@@ -16,6 +16,8 @@ struct OrientedBox {
     double depth;
     double height;
     double weight;
+
+    bool operator==(const OrientedBox&) const = default;
 };
 
 struct Position {
@@ -32,6 +34,8 @@ struct Position {
 struct Placement {
     OrientedBox orientedBox;
     Position position;
+
+    bool operator==(const Placement&) const = default;
 };
 
 

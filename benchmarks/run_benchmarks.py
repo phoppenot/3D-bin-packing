@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import math
 import subprocess
 import tempfile
 from pathlib import Path
@@ -56,6 +57,8 @@ FIELDS = [
     "beam_width",
     "geometric_score",
     "evaluation_function",
+    "pool_multiplier",
+    "min_distance",
     "runtime_ms",
     "packed_boxes",
     "unpacked_boxes",
@@ -77,12 +80,19 @@ FIELDS = [
     "max_median_compatible_spaces",
     "average_intersected_empty_spaces",
     "valid_candidates",
+    "average_selected_parents",
+    "average_selected_children",
+    "single_parent_ratio",
+    "average_max_children_per_parent",
+    "average_packing_distance",
+    "average_min_packing_distance",
+    "identical_pairs_ratio",
 ]
 
 
-def run_solver(instance, algorithm, strategy, beam_width, geometric_score, evaluation_function, output):
+def run_solver(solver, instance, algorithm, strategy, beam_width, geometric_score, evaluation_function, pool_multiplier, min_distance, output):
     command = [
-        str(SOLVER),
+        str(solver.resolve()),
         "benchmark",
         str(instance),
         geometric_score if algorithm == "greedyExtremePoints" else algorithm,
@@ -94,6 +104,9 @@ def run_solver(instance, algorithm, strategy, beam_width, geometric_score, evalu
 
     if algorithm == "beamSearch":
         command.extend([str(beam_width), geometric_score, evaluation_function])
+        # Keep the original CLI for the classical configuration.
+        if min_distance > 0:
+            command.extend([str(pool_multiplier), str(min_distance)])
 
     output.unlink(missing_ok=True)
     subprocess.run(command, check=True)
@@ -164,7 +177,33 @@ def main():
         help="Skip the greedy algorithms (requires --beam-widths).",
     )
 
+    parser.add_argument("--pool-multipliers", nargs="+", type=int, default=[5, 20],
+                        help="Pool multipliers for diversified beam search.")
+    parser.add_argument("--min-distances", nargs="+", type=float, default=[],
+                        help="Positive target distances to test; omitted means classical only.")
+    parser.add_argument("--seeds", nargs="+", type=int, default=list(range(5)),
+                        help="Instance seeds (default: 0 1 2 3 4).")
+    parser.add_argument("--solver", type=Path, default=SOLVER)
+    parser.add_argument("--instances-dir", type=Path, default=INSTANCES_DIR)
     args = parser.parse_args()
+
+    if any(p < 1 for p in args.pool_multipliers):
+        parser.error("--pool-multipliers must be positive.")
+    if any(not math.isfinite(d) or not 0 <= d <= 1 for d in args.min_distances):
+        parser.error("--min-distances must be finite and in [0, 1].")
+    if args.min_distances and not args.beam_widths:
+        parser.error("--min-distances requires --beam-widths.")
+    if any(seed < 0 for seed in args.seeds):
+        parser.error("--seeds must be nonnegative.")
+    for key in ("families", "sizes", "strategies", "beam_widths", "geometric_scores",
+                "evaluation_functions", "pool_multipliers", "min_distances", "seeds"):
+        setattr(args, key, list(dict.fromkeys(getattr(args, key))))
+
+    # Always include one classical baseline; p=1 has no diversification effect.
+    selection_configs = [(1, 0.0)] + [
+        (p, d) for p in args.pool_multipliers for d in args.min_distances
+        if p > 1 and d > 0
+    ]
 
     if any(width <= 0 for width in args.beam_widths):
         parser.error("--beam-widths must contain strictly positive integers.")
@@ -174,22 +213,32 @@ def main():
 
     configurations = []
     if not args.beam_only:
-        configurations.append(("greedyNaive", None, 0, "-", "-"))
+        configurations.append(("greedyNaive", None, 0, "-", "-", 0, 0.0))
         configurations.extend(
-            ("greedyExtremePoints", strategy, 0, geometric_score, "-")
+            ("greedyExtremePoints", strategy, 0, geometric_score, "-", 0, 0.0)
             for geometric_score in args.geometric_scores
             for strategy in args.strategies
         )
 
     configurations.extend(
-        ("beamSearch", strategy, beam_width, geometric_score, evaluation_function)
+        ("beamSearch", strategy, beam_width, geometric_score, evaluation_function, pool_multiplier, min_distance)
         for strategy in args.strategies
         for beam_width in args.beam_widths
         for geometric_score in args.geometric_scores
         for evaluation_function in args.evaluation_functions
+        for pool_multiplier, min_distance in selection_configs
     )
 
-    total_runs = len(args.families) * len(args.sizes) * 5 * len(configurations)
+    instances = [
+        (family, size, seed, args.instances_dir / family / f"{family}_{size}_{seed}.json")
+        for family in args.families for size in args.sizes for seed in args.seeds
+    ]
+    if not args.solver.is_file():
+        parser.error(f"Solver not found: {args.solver}")
+    missing = [str(path) for _, _, _, path in instances if not path.is_file()]
+    if missing:
+        parser.error(f"Missing {len(missing)} instances; first: {missing[0]}")
+    total_runs = len(instances) * len(configurations)
     completed = 0
     print(f"Running {total_runs} configurations across all instances.", flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -201,51 +250,49 @@ def main():
             writer = csv.DictWriter(file, fieldnames=FIELDS)
             writer.writeheader()
 
-            for family in args.families:
-                for size in args.sizes:
-                    for seed in range(5):
-
-                        instance = (
-                            INSTANCES_DIR
-                            / family
-                            / f"{family}_{size}_{seed}.json"
-                        )
-
-                        for algorithm, strategy, beam_width, geometric_score, evaluation_function in configurations:
-                            print(
-                                f"[{completed + 1}/{total_runs}] {instance.stem}: "
-                                f"{algorithm} {strategy or ''}"
-                                f"{' ' + str(beam_width) if beam_width else ''}"
-                                f"{' ' + geometric_score if geometric_score != '-' else ''}"
-                                f"{' ' + evaluation_function if evaluation_function != '-' else ''}",
-                                flush=True,
-                            )
-
-                            metrics = run_solver(
-                                instance,
-                                algorithm,
-                                strategy,
-                                beam_width,
-                                geometric_score,
-                                evaluation_function,
-                                output,
-                            )
-
-                            writer.writerow({
-                                "instance": instance.stem,
-                                "family": family,
-                                "size": size,
-                                "seed": seed,
-                                "algorithm": algorithm,
-                                "strategy": strategy or "Adjacent",
-                                "beam_width": beam_width,
-                                "geometric_score": geometric_score,
-                                "evaluation_function": evaluation_function,
-                                **metrics,
-                            })
-
-                            file.flush()
-                            completed += 1
+            unknown_fields = set()
+            for family, size, seed, instance in instances:
+                for (algorithm, strategy, beam_width, geometric_score,
+                     evaluation_function, pool_multiplier, min_distance) in configurations:
+                    print(
+                        f"[{completed + 1}/{total_runs}] {instance.stem}: "
+                        f"{algorithm} {strategy or ''} {beam_width or ''} "
+                        f"{geometric_score} {evaluation_function} "
+                        f"p={pool_multiplier} d={min_distance}",
+                        flush=True,
+                    )
+                    metrics = run_solver(
+                        args.solver, instance, algorithm, strategy, beam_width,
+                        geometric_score, evaluation_function, pool_multiplier,
+                        min_distance, output,
+                    )
+                    required = {"runtime_ms", "packed_boxes", "unpacked_boxes",
+                                "volume_utilization", "valid"}
+                    if missing := required - metrics.keys():
+                        raise ValueError(f"Missing metrics: {sorted(missing)}")
+                    if metrics["valid"] is not True:
+                        raise RuntimeError(f"Invalid packing: {instance.stem}, {algorithm}")
+                    new_fields = set(metrics) - set(FIELDS) - unknown_fields
+                    if new_fields:
+                        print(f"WARNING: Unrecognized JSON metrics ignored: {sorted(new_fields)}", flush=True)
+                        unknown_fields.update(new_fields)
+                    writer.writerow({
+                        **{key: value for key, value in metrics.items() if key in FIELDS},
+                        "instance": instance.stem,
+                        "family": family,
+                        "size": size,
+                        "seed": seed,
+                        "algorithm": algorithm,
+                        "strategy": strategy or "Adjacent",
+                        "beam_width": beam_width,
+                        "geometric_score": geometric_score,
+                        "evaluation_function": evaluation_function,
+                        "pool_multiplier": pool_multiplier,
+                        "min_distance": min_distance,
+                    })
+                    file.flush()
+                    completed += 1
+    print(f"Saved {completed} runs to {args.output}")
 
 
 if __name__ == "__main__":

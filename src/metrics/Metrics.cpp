@@ -40,3 +40,37 @@ PackingMetrics computeMetrics(const Instance &instance, const std::vector<Placem
 
     return packingMetrics;
 }
+
+
+std::size_t packingIntersectionSize(const std::vector<Placement>& a, const std::vector<Placement>& b, const std::unordered_map<int, std::size_t>& boxRanks)
+{
+    std::size_t i = 0, j = 0;
+    std::size_t intersectionSize = 0;
+
+    while (i < a.size() && j < b.size()) {
+        const size_t indexA = boxRanks.at(a[i].orientedBox.id);
+        const size_t indexB = boxRanks.at(b[j].orientedBox.id);
+
+        if (indexA == indexB) {
+            if (a[i] == b[j])
+                ++intersectionSize;
+            ++i;
+            ++j;
+        }
+        else if (indexA > indexB)
+            ++j;
+        else
+            ++i;
+    }
+
+    return intersectionSize;
+}
+
+double packingDistance(const std::vector<Placement>& a, const std::vector<Placement>& b, const std::unordered_map<int, std::size_t>& boxRanks)
+{
+    if (a.empty() && b.empty())
+        return 0.0;
+
+    std::size_t intersectionSize = packingIntersectionSize(a, b, boxRanks);
+    return 1.0 - static_cast<double>(intersectionSize) / (a.size() + b.size() - intersectionSize);
+}

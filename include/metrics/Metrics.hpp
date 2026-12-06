@@ -3,6 +3,7 @@
 #include <chrono>
 #include <utility>
 #include <algorithm>
+#include <unordered_map>
 
 #include "geometry/Container.hpp"
 #include "Instance.hpp"
@@ -60,6 +61,14 @@ struct SearchStats {
     std::size_t singleParentIterations = 0;
     std::size_t totalMaxChildrenPerParent = 0;
 
+    std::size_t diversityIterations = 0;
+    double totalAveragePackingDistance = 0.0;
+    double totalMinPackingDistance = 0.0;
+    std::size_t totalIdenticalPairs = 0;
+    std::size_t totalComparedPairs = 0;
+
+    bool measureDiversity = false;
+
     void recordSearchState(std::size_t points, std::size_t spaces, std::size_t largeSpaces, std::size_t medianCompatibleSpaces)
     {
         totalPoints += points;
@@ -75,6 +84,16 @@ struct SearchStats {
         maxMedianCompatibleSpaces = std::max(maxMedianCompatibleSpaces, medianCompatibleSpaces);
         
         ++iterations;
+    }
+
+    void recordBeamDiversity(double averageDistance, double minDistance, std::size_t identicalPairs, std::size_t comparedPairs)
+    {
+        ++diversityIterations;
+        
+        totalIdenticalPairs += identicalPairs;
+        totalMinPackingDistance += minDistance;
+        totalComparedPairs += comparedPairs;
+        totalAveragePackingDistance += averageDistance;
     }
 
     void recordCanPlaceCall()
@@ -153,6 +172,21 @@ struct SearchStats {
     {
         return beamIterations == 0 ? 0.0 : static_cast<double>(totalMaxChildrenPerParent) / beamIterations;
     }
+
+    double averagePackingDistance() const
+    {
+        return diversityIterations == 0 ? 0.0 : totalAveragePackingDistance / diversityIterations;
+    }
+
+    double averageMinPackingDistance() const
+    {
+        return diversityIterations == 0 ? 0.0 : totalMinPackingDistance / diversityIterations;
+    }
+
+    double identicalPairsRatio() const
+    {
+        return totalComparedPairs == 0 ? 0.0 : static_cast<double>(totalIdenticalPairs) / totalComparedPairs;
+    }
 };
 
 struct PackingMetrics {
@@ -169,3 +203,7 @@ PackingMetrics computeMetrics(
     const std::vector<Placement>& packing,
     double runtime,
     const SearchStats& stats);
+
+std::size_t packingIntersectionSize(const std::vector<Placement>& a, const std::vector<Placement>& b, const std::unordered_map<int, std::size_t>& boxRanks);
+
+double packingDistance(const std::vector<Placement>& a, const std::vector<Placement>& b, const std::unordered_map<int, std::size_t>& boxRanks);
