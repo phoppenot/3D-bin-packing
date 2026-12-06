@@ -26,7 +26,7 @@ TEST(InstanceReaderTest, ReadInstanceCorrectly)
     EXPECT_DOUBLE_EQ(instance.container.depth, 15);
     EXPECT_DOUBLE_EQ(instance.container.height, 12);
 
-    ASSERT_EQ(instance.boxes.size(), 2);
+    ASSERT_EQ(instance.boxes.size(), 2u);
 
     const Box& firstBox = instance.boxes[0];
     EXPECT_EQ(firstBox.id, 1);

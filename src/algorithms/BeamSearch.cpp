@@ -1,7 +1,7 @@
 #include <queue>
 #include <optional>
 #include <stdexcept>
-#include <iostream>
+#include <limits>
 #include <algorithm>
 #include <unordered_map>
 
@@ -49,7 +49,7 @@ namespace {
         return Extension{parentIndex, placement, newPackedVolume, newGeometricScore, evaluationScore};
     }
 
-    void collectBeamDiversity(const std::vector<PartialPacking>& beam, const std::unordered_map<int, std::size_t>& boxRanks, SearchStats& stats, std::size_t iteration) {        
+    void collectBeamDiversity(const std::vector<PartialPacking>& beam, const std::unordered_map<int, std::size_t>& boxRanks, SearchStats& stats) {
         if (beam.size() < 2)
             return;
 
@@ -69,13 +69,6 @@ namespace {
             }
         }
         stats.recordBeamDiversity(totalDistance / comparedPairs, minDistance, identicalPairs, comparedPairs);
-
-        //if ((iteration + 1) % 100 == 0) {
-        //    std::cout << "Iteration " << iteration + 1
-        //            << " | Avg distance: " << totalDistance / comparedPairs
-        //            << " | Min distance: " << minDistance
-        //            << '\n';
-        //}
     }
 }
 
@@ -92,6 +85,10 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
 
     // forces some minimal distance between two selected beam search candidates
     const bool diversify = selectionConfig.minDistance > 0.0;
+
+    if (diversify && selectionConfig.poolMultiplier >
+        std::numeric_limits<std::size_t>::max() / beamWidth)
+        throw std::invalid_argument("Candidate pool size exceeds std::size_t.");
 
     // increase the number of potential candidates to improve diversity
     const std::size_t poolSize = diversify ? (beamWidth * selectionConfig.poolMultiplier) : beamWidth;
@@ -138,7 +135,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
         }
         
 
-        std::priority_queue<Extension, std::vector<Extension>, decltype(&isBetter)> extensions(isBetter);
+        ExtensionQueue extensions(isBetter);
 
         // generating new extensions (lighter than partial packing)
         for (std::size_t parentIndex = 0; parentIndex < beam.size(); ++parentIndex) {
@@ -205,7 +202,7 @@ std::vector<Placement> beamSearch(const Instance &instance, std::size_t beamWidt
         beam = std::move(nextBeam);
 
         if (stats && stats->measureDiversity)
-            collectBeamDiversity(beam, boxRanks, *stats, i);
+            collectBeamDiversity(beam, boxRanks, *stats);
     }
 
     // the best packing must be at the end

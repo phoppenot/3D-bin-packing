@@ -139,13 +139,13 @@ void compareAlgorithms(const Instance& instance) {
 
     std::vector<Placement> packing;
 
-    SearchStats stats;
+    SearchStats naiveStats;
 
-    double runtime = measureRuntime([&]() {
-        packing = greedyNaive(instance, &stats);
+    const double naiveRuntime = measureRuntime([&]() {
+        packing = greedyNaive(instance, &naiveStats);
     });
 
-    const PackingMetrics metricsGreedyNaive = computeMetrics(instance, packing, runtime, stats);
+    const PackingMetrics metricsGreedyNaive = computeMetrics(instance, packing, naiveRuntime, naiveStats);
     printMetrics("greedyNaive", metricsGreedyNaive);
 
     for (const auto& [name, score] : geometricScoreFunctions) {
@@ -277,9 +277,6 @@ int main(int argc, char* argv[]) {
             Instance instance = readFile(instanceFilename);
 
             sortByDecreasingVolume(instance.boxes);
-
-            // Temporary printing of the instance
-            printInstance(instance);
 
             std::vector<Placement> packing;
 

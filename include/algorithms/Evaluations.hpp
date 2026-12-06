@@ -5,6 +5,7 @@
 #include "geometry/Container.hpp"
 #include "geometry/AABB.hpp"
 
+// returns the estimated packable volume
 double estimatedCapacity(double width, double depth, double height, const std::vector<OrientedBox>& boxOrientations);
 
 double estimatedCapacity(const Container& region, const std::vector<OrientedBox>& boxOrientations);

@@ -1,6 +1,8 @@
 
 #include "algorithms/beam/ExtensionSelection.hpp"
 
+#include <algorithm>
+
 
 namespace {
     std::vector<std::vector<std::size_t>> computeParentIntersections(const std::vector<PartialPacking>& beam, const std::unordered_map<int, std::size_t>& boxRanks)

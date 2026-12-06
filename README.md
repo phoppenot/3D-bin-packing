@@ -1,261 +1,206 @@
 # 3D Bin Packing Solver
 
-A C++ implementation of geometric algorithms and optimization heuristics for three-dimensional packing.
+A C++20 implementation of constructive heuristics and beam search for single-container 3D packing, with an emphasis on efficient collision detection and reproducible algorithm comparisons.
 
-The project focuses on placement heuristics, efficient spatial collision queries, and reproducible evaluation of solution quality and runtime.
+<p align="center">
+  <img src="docs/packing_example.png" alt="Packing example" width="450">
+</p>
 
-**Status:** Work in progress.
+*Example: 31 of 50 boxes packed in a uniform synthetic instance (`uniform_50_0`), with 88.86% volume utilization, using the `weightedCenterHeight` greedy heuristic and the `Combined` extreme-point strategy.*
 
-## Problem Description
+## Overview
 
-Given a set of rectangular boxes and a single rectangular container, the objective is to maximize the total volume of packed boxes.
+Given a set of rectangular boxes and a rectangular container, the objective is to **maximize the total volume of packed boxes**. Boxes may be rotated orthogonally; packed boxes must lie entirely inside the container and must not overlap. Face, edge and corner contacts are allowed.
 
-Boxes can be rotated orthogonally. Each packed box must be entirely inside the container and must not overlap any other packed box. Face, edge and corner contacts are allowed.
+This is a research-oriented, work-in-progress solver for the geometric problem. Stability, load bearing, weight distribution and robotic execution constraints are not modeled. It does not claim optimality.
 
-The current solver considers geometric constraints only. Physical constraints such as stability and weight distribution are planned extensions.
+### Highlights
 
-## Implemented Algorithms
+- Extreme-point placement with unique orthogonal orientations and configurable geometric scores.
+- Dynamic, height-balanced axis-aligned bounding box (AABB) tree for collision detection, with a measured **5.0× speedup** over linear collision scans on the historical 1,000-box benchmark.
+- Configurable beam search with lightweight candidate evaluation, bounded candidate selection, and optional Jaccard-distance-based diversification.
+- Independent packing checker, GoogleTest unit tests, JSON input/output, 3D visualization and reproducible Python benchmark tooling.
 
-All construction heuristics currently process boxes in decreasing order of volume.
+## Build and quick start
 
-| Algorithm | Description |
+Requirements: a C++20-compatible compiler (GCC or Clang), CMake 3.24 or later, and nlohmann/json. GoogleTest v1.17.0 is fetched by CMake when configuring the project (network access required on a fresh build). On Debian/Ubuntu, install the development dependencies, ensuring that the compiler and CMake meet the version requirements:
+
+```bash
+sudo apt install build-essential cmake nlohmann-json3-dev python3-venv
+```
+
+From the repository root:
+
+```bash
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/release -j
+ctest --test-dir build/release --output-on-failure
+mkdir -p results
+```
+
+Run the greedy extreme-point heuristic, using the combined candidate-point strategy:
+
+```bash
+./build/release/packing_solver instances/medium.json \
+    weightedCenterHeight results/greedy.json Combined
+```
+
+To visualize the packing (Python 3.10+ and Matplotlib):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install matplotlib pandas
+python3 visualization/visualization.py results/greedy.json
+```
+
+See [instances/README.md](instances/README.md) for the instance format and sample inputs. The CLI sorts boxes by decreasing volume before running the selected heuristic. The weight field is read but is not used as a physical constraint or geometric score weight.
+
+## Algorithms
+
+| Algorithm | Approach |
 |---|---|
-| `greedyNaive` | First feasible placement among candidate positions and box orientations. |
-| `greedyExtremePoints` | Evaluates feasible placements using a configurable geometric score and selects the best candidate. |
-| `beamSearch` | Keeps up to a configurable number of partial packings at each iteration, ranked first by packed volume (descending), then by geometric score (ascending). |
+| `greedyNaive` | First feasible placement among candidate positions and orientations; adjacent points only. |
+| Scored greedy (`greedyExtremePoints`) | Evaluates every feasible candidate for the current box and selects the one minimizing a geometric score. |
+| `beamSearch` | Retains up to a configurable number of partial packings, ranking extensions by an evaluation function (higher is better), then by geometric score (lower is better). |
 
-The beam search evaluates candidate extensions before copying partial packing states and materializes only the selected extensions. A box is skipped in a branch only if no feasible placement is found. Both scored heuristics share candidate generation, geometric scoring and packing-state updates.
+The scored greedy heuristic and beam search share candidate generation, collision checks and packing-state updates. All three are constructive algorithms: a box is skipped in a branch only if no feasible candidate placement is found.
 
-### Extreme-point generation
+### Extreme-point strategies
 
-- `Adjacent`: generates candidate points adjacent to newly placed boxes.
-- `Projected`: generates candidate points using projections onto existing boxes and container boundaries.
-- `Combined`: uses both strategies.
+`Adjacent` generates points adjacent to a newly placed box; `Projected` projects candidate points onto existing boxes or container boundaries; `Combined` uses both. All candidate placements are checked for containment and collisions.
 
-### Geometric scoring functions
-
-The greedy extreme-point heuristic and beam search share the same seven scoring functions. All scores are minimized, and each can be updated in constant time after a candidate placement.
+### Geometric scores (minimized)
 
 | Score | Criterion |
 |---|---|
-| `boundingBoxVolume` | Volume of the origin-anchored bounding box of the resulting packing. |
+| `boundingBoxVolume` | Volume of the origin-anchored bounding box of the packing. |
 | `boundingBoxSurface` | Surface area of that bounding box. |
-| `maxHeight` | Maximum height of the resulting packing. |
-| `weightedBottom` | Sum of box volumes multiplied by their bottom heights. |
-| `weightedTop` | Sum of box volumes multiplied by their top heights. |
-| `weightedCenterHeight` | Sum of box volumes multiplied by their center heights. |
-| `weightedDistanceToOrigin` | Sum of box volumes multiplied by the sum of their placement coordinates (x + y + z). |
+| `maxHeight` | Maximum occupied height. |
+| `weightedBottom` | Sum of box volume × bottom height. |
+| `weightedTop` | Sum of box volume × top height. |
+| `weightedCenterHeight` | Sum of box volume × center height. |
+| `weightedDistanceToOrigin` | Sum of box volume × (x + y + z) of the placement origin. |
 
-The weighted scores are volume-weighted, not mass-weighted. With the current selection rule, beam search of width 1 is equivalent to the corresponding greedy extreme-point heuristic, assuming identical tie-breaking and arithmetic.
+All seven scores can be updated in constant time from the current state and a candidate placement. The weighted scores are volume-weighted, not mass-weighted.
 
-## Technical Features
+### Beam-search evaluation and selection
 
-- Orthogonal box orientations, containment checks and axis-aligned collision detection.
-- Dynamic AABB (Axis-Aligned Bounding Box) tree for collision queries.
-- Greedy tree insertion based on bounding-box surface-area enlargement.
-- Height-based tree balancing through rotations, using surface area as a tie-breaker.
-- Independent packing validation.
-- Copyable packing states and bounded selection of beam-search extensions.
-- JSON instance input and packing/metrics output.
-- 3D visualization, automated tests and reproducible benchmarks.
+The evaluation function determines which partial packings survive. `packedVolume` ranks them by current packed volume; `freeVolume` and `proportionalFreeVolume` also account for remaining box volume and a heuristic estimate of usable free volume. The experimental `maxEmptySpaceCapacity` and `disjointEmptySpaceCapacity` modes maintain maximal empty spaces (MES) and estimate capacity using the dimensions of a representative remaining box. The MES-based scores are exploratory and are not used in the recommended benchmark configuration.
 
-## Project Structure
+The classical selection policy keeps the best *k* extensions in a bounded priority queue. The diversified policy retains a larger candidate pool (a configurable multiple of *k*) and selects candidates in quality order subject to a target pairwise Jaccard distance. Distance is defined on sets of exact placements (box identity, position and orientation). If too few candidates satisfy the threshold, the remaining slots are filled with the best rejected candidates.
 
-```text
-3d-packing/
-├── CMakeLists.txt
-├── include/
-│   ├── algorithms/
-│   ├── evaluations/
-│   ├── geometry/
-│   ├── io/
-│   └── Checker.hpp
-├── src/
-│   ├── algorithms/
-│   ├── evaluations/
-│   ├── geometry/
-│   ├── io/
-│   ├── Checker.cpp
-│   └── main.cpp
-├── visualization/
-│   └── visualization.py
-├── tests/
-├── instances/
-├── results/
-└── benchmarks/
-```
+The implementation evaluates lightweight extensions before constructing children. It computes pairwise intersections between parent packings once per diversified selection, then calculates distances between extensions in constant time. Only selected child states are materialized; the final child of each retained parent can reuse the parent's state via move semantics.
 
-## Requirements
-
-- C++20-compatible compiler
-- CMake 3.20 or later
-- nlohmann/json
-- GoogleTest (fetched by CMake for the tests)
-- Python 3.10 or later for the benchmark scripts
-- Matplotlib for visualization and pandas for benchmark analysis
-
-## Build
+### CLI examples
 
 ```bash
-git clone <repository-url>
-cd 3d-packing
+# First-fit baseline
+./build/release/packing_solver instances/tiny.json \
+    greedyNaive results/naive.json
 
-cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release
-cmake --build build/release
+# Classical beam search: strategy, width, score, evaluation
+./build/release/packing_solver instances/medium.json \
+    beamSearch results/beam.json Combined 5 weightedCenterHeight packedVolume
+
+# Diversified beam: additional pool multiplier and target minimum distance
+./build/release/packing_solver instances/medium.json \
+    beamSearch results/diverse.json Combined 20 weightedCenterHeight packedVolume 5 0.01
+
+# Compare the algorithms and selected parameter configurations
+./build/release/packing_solver instances/medium.json compare
 ```
 
-## Run
+The optional beam selection parameters must be supplied together. The width and pool multiplier must be positive integers, and the distance must be in [0, 1]; zero disables diversification.
 
-Run the baseline solver and write a packing result to a JSON file:
+## Experimental results
 
-```bash
-./build/release/packing_solver instances/tiny.json greedyNaive results/greedyNaive_result.json
-```
-
-Run the greedy extreme-point heuristic by passing a geometric score name followed by an extreme-point strategy:
-
-```bash
-./build/release/packing_solver instances/tiny.json weightedCenterHeight results/greedy_result.json Combined
-```
-
-Run beam search with a strategy, a strictly positive beam width and a geometric score:
-
-```bash
-./build/release/packing_solver instances/tiny.json beamSearch results/beam_result.json Combined 5 weightedCenterHeight
-```
-
-Compare the algorithms on a single instance:
-
-```bash
-./build/release/packing_solver instances/tiny.json compare
-```
-
-### Benchmark mode
-
-Benchmark mode writes performance and solution-quality metrics instead of a packing result:
-
-```bash
-./build/release/packing_solver benchmark instances/tiny.json greedyNaive results/metrics.json
-./build/release/packing_solver benchmark instances/tiny.json weightedCenterHeight results/metrics.json Combined
-./build/release/packing_solver benchmark instances/tiny.json beamSearch results/metrics.json Combined 5 weightedCenterHeight
-```
-
-The input must be a valid JSON instance file. The runtime measures the packing algorithm, excluding instance loading, box sorting and subsequent packing validation.
-
-## Visualization
-
-The visualization script requires Python 3 and Matplotlib.
-
-```bash
-python3 visualization/visualization.py results/greedyNaive_result.json
-```
-
-The input must be a JSON packing result generated by the solver.
-
-## Testing
-
-Automated tests cover:
-
-- Box containment, intersection detection and orthogonal rotations.
-- Placement feasibility and input validation.
-- AABB tree collision queries, including randomized comparisons against linear collision detection.
-- AABB tree copy and move semantics.
-
-Run the tests with:
-
-```bash
-ctest --test-dir build/release --output-on-failure
-```
-
-## Benchmarks
-
-The benchmark suite contains 90 reproducibly generated instances, covering:
-
-- Six families: uniform, homogeneous, heterogeneous, elongated, flat and perfect packings.
-- Three instance sizes: 50, 200 and 1,000 boxes.
-- Five random seeds per family and size.
-
-By default, the benchmark runner tests the baseline and all seven geometric scores combined with the three extreme-point strategies: 22 configurations and 1,980 runs across the 90 instances. Beam search is included only when beam widths are specified.
-
-To generate instances, run the benchmarks and analyze the results:
-
-```bash
-python3 benchmarks/generate_instances.py
-python3 benchmarks/run_benchmarks.py
-python3 benchmarks/analyze_results.py
-```
-
-To compare all scores with several beam widths on 200-box instances using the combined extreme-point strategy:
-
-```bash
-python3 benchmarks/run_benchmarks.py \
-    --sizes 200 \
-    --strategies Combined \
-    --beam-widths 1 2 5 10 \
-    --output benchmarks/results_geometric_scores.csv
-
-python3 benchmarks/analyze_results.py \
-    --input benchmarks/results_geometric_scores.csv
-```
-
-This produces 1,080 runs (30 instances × 36 configurations). Use `--families`, `--sizes` and `--strategies` to restrict the instance set and strategies. Use `--geometric-scores` (or `--scores`) to restrict the scores for both scored heuristics. The baseline is always included.
-
-For example, to focus on two geometric scores:
-
-```bash
-python3 benchmarks/run_benchmarks.py --sizes 200 --strategies Combined \
-    --beam-widths 1 2 5 10 --scores weightedCenterHeight boundingBoxVolume \
-    --output benchmarks/results_selected_scores.csv
-```
-
-The CSV stores the algorithm (`greedyNaive`, `greedyExtremePoints` or `beamSearch`), strategy, beam width and geometric score separately. Greedy runs have beam width 0, and the baseline has no geometric score (`-`). The analysis script also accepts historical CSV formats and maps former greedy score names to their corresponding unified scores.
-
-### Metrics
-
-- Volume utilization and number of packed and unpacked boxes.
-- Solver runtime and packing validity.
-- Number of placement attempts and candidate extreme points.
-- AABB tree height and average leaf depth.
-- Number of collision queries and visited tree nodes.
+The repository includes historical benchmark CSVs and a deterministic generator for 90 synthetic instances (six families: uniform, homogeneous, heterogeneous, elongated, flat and perfect; three sizes: 50, 200 and 1,000 boxes; five seeds each). Perfect instances are generated by recursively splitting a container, so a complete packing exists by construction.
 
 ### Collision-detection performance
 
-Profiling identified collision detection as a major runtime bottleneck. Linear collision scans were replaced with a dynamic AABB tree, then height-based rotations were introduced to improve tree balance.
+Profiling identified collision checks as a major bottleneck. Linear scans were replaced by a dynamic AABB tree with greedy insertion based on surface-area enlargement, followed by height-based tree rotations. Historical aggregate solver runtimes for 390 runs per size (13 configurations per instance):
 
-The following historical benchmark used the baseline and four greedy scores with three extreme-point strategies (13 configurations per instance). It reports the aggregate solver runtime across 390 runs for each instance size.
-
-| Boxes per instance | Linear scan | AABB tree | Balanced AABB tree | Overall speedup |
+| Boxes per instance | Linear scan | AABB tree | Balanced AABB tree | Speedup vs. linear |
 |---:|---:|---:|---:|---:|
-| 50 | 0.083 s | 0.085 s | 0.084 s | 0.98x |
-| 200 | 3.606 s | 2.362 s | 2.182 s | 1.65x |
-| 1,000 | 651.969 s | 166.825 s | 130.283 s | 5.00x |
+| 50 | 0.083 s | 0.085 s | 0.084 s | 0.98× |
+| 200 | 3.606 s | 2.362 s | 2.182 s | 1.65× |
+| 1,000 | 651.969 s | 166.825 s | 130.283 s | 5.00× |
 
-All 1,170 packings were valid for each version, and the measured packing-quality metrics and placement-attempt counts remained unchanged across the three implementations.
+All 1,170 packings were valid in each version. The packed-box counts, volume utilization and placement-attempt counts matched across the three versions. These are historical measurements; the balanced version includes additional search instrumentation, so the timings should be treated as indicative, not a controlled isolation of the effect of tree rotations.
 
-The speedup is most significant on large instances. The balanced version includes additional search instrumentation, so these timings are indicative rather than a strictly controlled comparison of balancing alone.
+Data: [linear scan](benchmarks/results_linear.csv), [AABB tree](benchmarks/results_AABB.csv), [balanced AABB tree](benchmarks/results.csv).
 
-### Geometric scores and beam search
+### Greedy vs. beam search
 
-An earlier experiment compared six geometric scores at beam widths 1, 2, 5 and 10 on 30 instances of 200 boxes (six families, five seeds), using the `Combined` strategy. All 870 runs, including the greedy baselines, produced valid packings. The table shows selected configurations from that experiment; it predates the addition of `weightedBottom` to beam search.
+The diversification experiment compares 18 beam configurations and two greedy baselines on the same 30 instances of 200 boxes. All 600 runs produced valid packings. Selected configurations using `weightedCenterHeight`, `Combined` and (for beam search) `packedVolume`:
 
 | Configuration | Mean volume utilization | Mean solver runtime |
 |---|---:|---:|
-| `greedyNaive` | 82.33% | 2.33 ms |
-| `weightedTop`, greedy equivalent | 84.77% | 6.54 ms |
-| `weightedCenterHeight`, beam width 1 | 85.31% | 6.95 ms |
-| `weightedCenterHeight`, beam width 2 | 85.45% | 12.72 ms |
-| `weightedCenterHeight`, beam width 5 | 85.45% | 30.44 ms |
-| `weightedCenterHeight`, beam width 10 | 85.59% | 61.80 ms |
+| `greedyNaive` (adjacent points) | 82.334% | 2.51 ms |
+| Scored greedy | 85.313% | 6.90 ms |
+| Classical beam, width 5 | 85.445% | 31.94 ms |
+| Classical beam, width 20 | 85.349% | 123.54 ms |
+| Diversified beam, width 20, pool ×5, distance 0.01 | **85.850%** | 145.74 ms |
 
-`weightedCenterHeight` achieved the highest mean utilization at every tested beam width. Increasing the beam width from 1 to 10 yielded a gain of approximately 0.28 percentage points at about 8.9 times the runtime. Wider beams did not consistently improve the solution on individual instances. These results motivate further work on the evaluation and selection of partial packings; they are specific to the tested instance set and configuration.
+The best tested diversified configuration improved mean utilization by 0.501 percentage points over the classical beam of the same width, at approximately 1.18× its runtime. However, the scored greedy heuristic remains a strong baseline: the same diversified configuration was about 21× slower than greedy for a 0.537-point gain. Increasing beam width or diversification strength does not consistently improve solution quality. These results are specific to this synthetic instance set and parameter sweep; they are not claims about general performance or unseen instances.
 
-## Future Work
+Data: [diversification experiment](benchmarks/results_diversity.csv). Other historical experiments on [geometric scores](benchmarks/results_geometric_scores.csv), [evaluation functions](benchmarks/results_evaluation_functions.csv) and [MES-based evaluations](benchmarks/results_mes.csv) are retained for comparison. The archived MES experiment used a representative-box count in a volume-based score; these historical results should not be used to assess a volume-consistent MES evaluation.
 
-- Extend the existing separation of box ordering and placement decisions toward online and lookahead-based packing.
-- Improve beam-search evaluation using remaining box volume, voluntary rejection and diversity among partial packings.
-- Explore lookahead-based placement under configurable computational budgets.
-- Investigate local search and other methods for improving existing solutions.
-- Introduce physical constraints, particularly packing stability.
+## Reproducing benchmarks
+
+Generate the instances (generated files are not tracked by Git):
+
+```bash
+python3 benchmarks/generate_instances.py
+```
+
+Reproduce the 600-run diversification experiment:
+
+```bash
+python3 benchmarks/run_benchmarks.py \
+    --sizes 200 --strategies Combined --beam-widths 5 20 \
+    --scores weightedCenterHeight --evaluations packedVolume \
+    --pool-multipliers 5 20 --min-distances 0.01 0.02 0.05 0.10 \
+    --output benchmarks/results_diversity_new.csv
+
+python3 benchmarks/analyze_results.py \
+    --input benchmarks/results_diversity_new.csv \
+    --output-dir benchmarks/diversity_analysis
+```
+
+The classical configuration is included automatically. `--families`, `--sizes`, `--seeds`, `--strategies`, `--scores`, `--evaluations` and `--beam-only` allow smaller or targeted experiments. See `--help` for the full options. Use an explicit output filename to avoid overwriting the historical `benchmarks/results.csv`.
+
+Benchmark mode for an individual run writes metrics rather than placements:
+
+```bash
+./build/release/packing_solver benchmark instances/medium.json \
+    beamSearch results/metrics.json Combined 20 weightedCenterHeight packedVolume 5 0.01
+```
+
+Reported runtime excludes instance loading, sorting and subsequent packing validation. Metrics include utilization, packed/unpacked counts, validity, extreme-point counts, placement attempts and AABB collision-query statistics. Additional MES and beam diversity diagnostics are available in the interactive `compare` mode; they are not currently exported by the JSON metrics writer. The optional pairwise diversity instrumentation is disabled in benchmark mode to avoid distorting runtime comparisons. CSV columns for unexported metrics may be empty.
+
+## Project structure
+
+```text
+include/ and src/
+├── algorithms/       # Greedy, beam search, scoring, evaluation, packing state
+│   └── beam/          # Candidate extensions and selection policies
+├── geometry/         # Box orientations, containment, AABB tree, empty spaces
+├── metrics/          # Solution quality and search statistics
+├── io/               # JSON input and output
+└── Checker           # Independent packing validation
+benchmarks/           # Instance generator, runner, analysis and historical CSVs
+instances/            # Sample inputs
+tests/               # GoogleTest tests and JSON fixtures
+visualization/        # Matplotlib 3D viewer
+```
+
+The CMake build separates `packing_core` (geometry, heuristics and checker) from `packing_io` (JSON input/output). The independent checker uses pairwise overlap checks, containment, unique box IDs and valid orientations rather than relying on the search tree.
+
+## Testing and next steps
+
+The existing tests cover box geometry, rotations, placement feasibility, JSON input validation and AABB tree operations, including randomized comparisons with linear collision detection and copy/move semantics. Further work includes broader regression coverage for beam selection and empty-space maintenance, voluntary rejection of feasible placements, alternative box orderings, local search and physical packing constraints.
 
 ## Author
 

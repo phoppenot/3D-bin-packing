@@ -12,6 +12,7 @@ add_executable(tests
     InstanceReaderTests.cpp
     AABBTests.cpp
     AABBTreeTests.cpp
+    SearchTests.cpp
 )
 
 target_link_libraries(tests

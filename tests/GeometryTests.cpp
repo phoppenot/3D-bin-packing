@@ -154,7 +154,7 @@ TEST(OrientationsTest, AllDimensionsDifferent)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 6);
+    ASSERT_EQ(result.size(), 6u);
 
     // Every orientation must be a valid permutation of the original dimensions.
     for (const auto& orientation : result)
@@ -167,7 +167,7 @@ TEST(OrientationsTest, TwoEqualWidthAndDepth)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 3);
+    ASSERT_EQ(result.size(), 3u);
 
     for (const auto& orientation : result)
         EXPECT_TRUE(isOrientation(box, orientation));
@@ -179,7 +179,7 @@ TEST(OrientationsTest, TwoEqualWidthAndHeight)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 3);
+    ASSERT_EQ(result.size(), 3u);
 
     for (const auto& orientation : result)
         EXPECT_TRUE(isOrientation(box, orientation));
@@ -191,7 +191,7 @@ TEST(OrientationsTest, TwoEqualDepthAndHeight)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 3);
+    ASSERT_EQ(result.size(), 3u);
 
     for (const auto& orientation : result)
         EXPECT_TRUE(isOrientation(box, orientation));
@@ -203,7 +203,7 @@ TEST(OrientationsTest, AllDimensionsEqual)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 1);
+    ASSERT_EQ(result.size(), 1u);
 
     EXPECT_TRUE(isOrientation(box, result[0]));
 }
@@ -214,7 +214,7 @@ TEST(OrientationsTest, AllOrientationsAreUnique)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 6);
+    ASSERT_EQ(result.size(), 6u);
 
     for (std::size_t i = 0; i < result.size(); ++i) {
         for (std::size_t j = i + 1; j < result.size(); ++j) {
@@ -233,7 +233,7 @@ TEST(OrientationsTest, PreserveIdAndWeight)
 
     std::vector<OrientedBox> result = orientations(box);
 
-    ASSERT_EQ(result.size(), 6);
+    ASSERT_EQ(result.size(), 6u);
 
     for (const auto& orientation : result) {
         EXPECT_EQ(orientation.id, box.id);
@@ -415,7 +415,7 @@ TEST(canPlaceTest, DoesNotModifyExistingPlacements)
 
     EXPECT_TRUE(canPlace(candidate, container, placements));
 
-    ASSERT_EQ(placements.size(), 1);
+    ASSERT_EQ(placements.size(), 1u);
     EXPECT_EQ(placements[0].position.x, 0.0);
     EXPECT_EQ(placements[0].orientedBox.id, 1);
 }

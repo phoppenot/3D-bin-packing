@@ -231,7 +231,7 @@ void collectSearchStats(const PartialPacking& partial, double minRemainingBoxVol
     stats.recordSearchState(partial.extremePoints.size(), partial.emptySpaces.size(), largeSpaces, medianCompatibleSpaces);
 }
 
-PartialPacking::PartialPacking(const Container& container, bool tracksEmptySpaces) : tracksEmptySpaces(tracksEmptySpaces)
+PartialPacking::PartialPacking(const Container& container, bool trackEmptySpaces) : tracksEmptySpaces(trackEmptySpaces)
 {
     if (tracksEmptySpaces)
         emptySpaces.push_back(AABB{{0, 0, 0}, {container.width, container.depth, container.height}});

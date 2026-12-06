@@ -7,7 +7,8 @@ double estimatedCapacity(double width, double depth, double height, const std::v
 {
     double capacity = 0.0;
     for (const auto& box : boxOrientations) {
-        capacity = std::max(capacity, std::floor(width / box.width) * std::floor(depth / box.depth) * std::floor(height / box.height));
+        // estimate the occupied volume of a regular grid of representative boxes.
+        capacity = std::max(capacity, std::floor(width / box.width) * std::floor(depth / box.depth) * std::floor(height / box.height) * volume(box));
     }
     return capacity;
 }
